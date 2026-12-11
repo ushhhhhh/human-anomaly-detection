@@ -30,6 +30,15 @@ def test_parse_ucsd_m_file_one_based_and_multi_range(tmp_path):
     assert v == [[(59, 151)], [(4, 89), (139, 199)]]
 
 
+def test_parse_ucsd_m_file_ped2_gt_frame_spelling(tmp_path):
+    # the official UCSDped2.m uses `.gt_frame` and CRLF line endings
+    m = tmp_path / "UCSDped2.m"
+    m.write_bytes(b"TestVideoFile = {};\r\n"
+                  b"TestVideoFile{end+1}.gt_frame = [61:180];\r\n"
+                  b"TestVideoFile{end+1}.gt_frame = [1:146];\r\n")
+    assert ann.parse_ucsd_m_file(m) == [[(60, 179)], [(0, 145)]]
+
+
 def test_parse_ucsd_m_file_rejects_empty(tmp_path):
     m = tmp_path / "x.m"; m.write_text("nothing here")
     with pytest.raises(ValueError):

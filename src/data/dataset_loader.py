@@ -134,7 +134,9 @@ class DatasetAdapter:
         return videos[: int(self.max_videos)]
 
     def missing_message(self) -> str:
-        return (f"Dataset '{self.display_name}' ({self.key}) not found under {self.root}.\n"
+        # project-relative, so status files written to the repo do not contain local paths
+        root = self.cfg["root"]
+        return (f"Dataset '{self.display_name}' ({self.key}) not found under {root}.\n"
                 f"{self.instructions}")
 
 

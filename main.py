@@ -2,6 +2,8 @@
 
     python main.py setup-datasets        create datasets/<NAME>/ folders + instructions
     python main.py check-datasets        which datasets are on disk?
+    python main.py download-dataset --dataset ucsd_ped2   official UCSD archive only
+    python main.py verify-dataset --dataset ucsd_ped2     structural check of the files
     python main.py make-synthetic        generate the synthetic smoke-test clips
     python main.py train --dataset ucsd_ped2 [--feature-set appearance] [--force]
     python main.py infer --dataset ucsd_ped2 [--model-dataset ...] [--feature-set ...]
@@ -35,6 +37,24 @@ def cmd_check(cfg, _):
     for r in dataset_status(cfg):
         print(f"{r['dataset']:14s} {'YES' if r['available'] else 'no':10s} {r['root']}")
     print("\nMissing datasets: run `python main.py setup-datasets` and read datasets/<NAME>/README.md")
+
+
+def cmd_download(cfg, a):
+    from src.data.download import download_ucsd
+    print(f"  extracted to {download_ucsd(cfg, a.dataset, keep_archive=not a.delete_archive)}")
+
+
+def cmd_verify(cfg, a):
+    from src.data.verify import verify_and_save
+    rep = verify_and_save(cfg, a.dataset)
+    print(f"{a.dataset}: {'PASS' if rep.get('ok') else 'FAIL'}")
+    for p in rep.get("problems", []):
+        print(f"  problem: {p}")
+    for n in rep.get("notes", []):
+        print(f"  note: {n}")
+    print(f"  report: {output_dir(cfg, 'metrics', 'dataset_verification') / (a.dataset + '.md')}")
+    if not rep.get("ok"):
+        return 1
 
 
 def cmd_synthetic(cfg, _):
@@ -96,6 +116,11 @@ def main(argv=None):
     sub.add_parser("setup-datasets").set_defaults(fn=cmd_setup)
     sub.add_parser("check-datasets").set_defaults(fn=cmd_check)
     sub.add_parser("make-synthetic").set_defaults(fn=cmd_synthetic)
+    p = sub.add_parser("download-dataset"); p.set_defaults(fn=cmd_download)
+    p.add_argument("--dataset", required=True, choices=["ucsd_ped1", "ucsd_ped2"])
+    p.add_argument("--delete-archive", action="store_true")
+    p = sub.add_parser("verify-dataset"); p.set_defaults(fn=cmd_verify)
+    p.add_argument("--dataset", required=True, choices=["ucsd_ped1", "ucsd_ped2"])
     fs_choices = ["appearance", "motion", "appearance_motion"]
     p = sub.add_parser("train"); p.set_defaults(fn=cmd_train)
     p.add_argument("--dataset", required=True); p.add_argument("--feature-set", default="appearance", choices=fs_choices)
@@ -111,7 +136,7 @@ def main(argv=None):
     setup_logging()
     cfg = load_config(args.config)
     set_seed(cfg["project"]["seed"])
-    args.fn(cfg, args)
+    return args.fn(cfg, args)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,193 @@
+{
+  "objective": "objective_2",
+  "dataset": "ucsd_ped2",
+  "dataset_root": "datasets/UCSD_Ped2",
+  "synthetic": false,
+  "config_file": "configs\\config.yaml",
+  "seed": 42,
+  "feature_sets": [
+    "appearance",
+    "appearance_motion",
+    "motion"
+  ],
+  "preprocessing": {
+    "image_size": 224,
+    "normalize_mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "normalize_std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "appearance": {
+    "backbone": "resnet18",
+    "pretrained": true,
+    "batch_size": 32
+  },
+  "motion": {
+    "resize": 128,
+    "blur_kernel": 5,
+    "grid_size": 4,
+    "pixel_threshold": 0.08
+  },
+  "model": {
+    "pca_components": 64,
+    "knn_k": 5,
+    "max_memory": 20000,
+    "motion_weight": 1.0,
+    "val_fraction": 0.2
+  },
+  "postprocessing": {
+    "smoothing": "gaussian",
+    "smoothing_window": 15,
+    "threshold_mode": "val_percentile",
+    "threshold_percentile": 99.0,
+    "fixed_threshold": null,
+    "min_event_length": 5,
+    "merge_gap": 10
+  },
+  "event_evaluation": {
+    "tiou_threshold": 0.5,
+    "tiou_thresholds_report": [
+      0.1,
+      0.25,
+      0.5,
+      0.75
+    ]
+  },
+  "dataset_settings": {
+    "root": "datasets/UCSD_Ped2",
+    "frame_stride": 1,
+    "max_frames_per_video": null,
+    "max_videos": null
+  },
+  "splits": {
+    "appearance": {
+      "fit_videos": [
+        "Train001",
+        "Train002",
+        "Train003",
+        "Train004",
+        "Train005",
+        "Train007",
+        "Train009",
+        "Train011",
+        "Train012",
+        "Train013",
+        "Train014",
+        "Train015",
+        "Train016"
+      ],
+      "val_videos": [
+        "Train006",
+        "Train008",
+        "Train010"
+      ],
+      "test_videos": [
+        "Test001",
+        "Test002",
+        "Test003",
+        "Test004",
+        "Test005",
+        "Test006",
+        "Test007",
+        "Test008",
+        "Test009",
+        "Test010",
+        "Test011",
+        "Test012"
+      ],
+      "n_train_frames": 2100,
+      "memory_size": 2100,
+      "feature_dim": 64
+    },
+    "appearance_motion": {
+      "fit_videos": [
+        "Train001",
+        "Train002",
+        "Train003",
+        "Train004",
+        "Train005",
+        "Train007",
+        "Train009",
+        "Train011",
+        "Train012",
+        "Train013",
+        "Train014",
+        "Train015",
+        "Train016"
+      ],
+      "val_videos": [
+        "Train006",
+        "Train008",
+        "Train010"
+      ],
+      "test_videos": [
+        "Test001",
+        "Test002",
+        "Test003",
+        "Test004",
+        "Test005",
+        "Test006",
+        "Test007",
+        "Test008",
+        "Test009",
+        "Test010",
+        "Test011",
+        "Test012"
+      ],
+      "n_train_frames": 2100,
+      "memory_size": 2100,
+      "feature_dim": 84
+    },
+    "motion": {
+      "fit_videos": [
+        "Train001",
+        "Train002",
+        "Train003",
+        "Train004",
+        "Train005",
+        "Train007",
+        "Train009",
+        "Train011",
+        "Train012",
+        "Train013",
+        "Train014",
+        "Train015",
+        "Train016"
+      ],
+      "val_videos": [
+        "Train006",
+        "Train008",
+        "Train010"
+      ],
+      "test_videos": [
+        "Test001",
+        "Test002",
+        "Test003",
+        "Test004",
+        "Test005",
+        "Test006",
+        "Test007",
+        "Test008",
+        "Test009",
+        "Test010",
+        "Test011",
+        "Test012"
+      ],
+      "n_train_frames": 2100,
+      "memory_size": 2100,
+      "feature_dim": 20
+    }
+  },
+  "identical_split": true,
+  "differences_between_configs": {
+    "appearance": "ResNet-18 512-d -> StandardScaler -> PCA; motion block unused",
+    "appearance_motion": "appearance block (as above) concatenated with standardised motion block; each block normalised to unit total training variance",
+    "motion": "standardised motion block only; no CNN, no PCA"
+  }
+}

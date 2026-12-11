@@ -64,13 +64,15 @@ def fit_length(labels: np.ndarray, n_frames: int) -> np.ndarray:
 # ----------------------------------------------------------------------
 # UCSD Ped1 / Ped2
 # ----------------------------------------------------------------------
-_UCSD_LINE = re.compile(r"TestVideoFile\{end\+1\}\.gtFrame\s*=\s*\[([^\]]*)\]")
+# Ped1's file spells the field `gtFrame`, the official Ped2 file `gt_frame`.
+_UCSD_LINE = re.compile(r"TestVideoFile\{end\+1\}\.gt_?frame\s*=\s*\[([^\]]*)\]", re.IGNORECASE)
 
 
 def parse_ucsd_m_file(path: Path) -> list[list[Interval]]:
     """Parse UCSDped1.m / UCSDped2.m.
 
-    Each line `TestVideoFile{end+1}.gtFrame = [61:180, 200:210];` describes one
+    Each line `TestVideoFile{end+1}.gtFrame = [61:180, 200:210];` (or
+    `.gt_frame = ...` as in the official UCSDped2.m) describes one
     test video (in order Test001, Test002, ...). MATLAB ranges are 1-based and
     inclusive; we return 0-based inclusive intervals."""
     text = Path(path).read_text(encoding="utf-8", errors="ignore")
@@ -88,7 +90,7 @@ def parse_ucsd_m_file(path: Path) -> list[list[Interval]]:
                 intervals.append((int(part) - 1, int(part) - 1))
         videos.append(intervals)
     if not videos:
-        raise ValueError(f"No 'TestVideoFile{{end+1}}.gtFrame' entries found in {path}")
+        raise ValueError(f"No 'TestVideoFile{{end+1}}.gtFrame' entries (or .gt_frame) found in {path}")
     return videos
 
 

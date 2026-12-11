@@ -1,0 +1,5 @@
+feature_set,tiou_threshold,event_tp,event_fp,event_fn,event_precision,event_recall,event_f1
+appearance + motion,0.1000,9,6,3,0.6000,0.7500,0.6667
+appearance + motion,0.2500,8,7,4,0.5333,0.6667,0.5926
+appearance + motion,0.5000,7,8,5,0.4667,0.5833,0.5185
+appearance + motion,0.7500,6,9,6,0.4000,0.5000,0.4444

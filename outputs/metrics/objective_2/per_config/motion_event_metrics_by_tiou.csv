@@ -1,0 +1,5 @@
+feature_set,tiou_threshold,event_tp,event_fp,event_fn,event_precision,event_recall,event_f1
+motion only (ablation),0.1000,11,7,1,0.6111,0.9167,0.7333
+motion only (ablation),0.2500,10,8,2,0.5556,0.8333,0.6667
+motion only (ablation),0.5000,9,9,3,0.5000,0.7500,0.6000
+motion only (ablation),0.7500,6,12,6,0.3333,0.5000,0.4000

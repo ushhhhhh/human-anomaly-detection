@@ -1,0 +1,2 @@
+feature_set,feature_dim,smoothing,threshold,n_videos,n_frames,n_anomalous_frames,frame_auc,frame_precision,frame_recall,frame_f1,frame_fpr,false_positive_frames,tiou_threshold,event_tp,event_fp,event_fn,event_precision,event_recall,event_f1,n_pred_events,n_gt_events,false_alarms,mean_matched_tiou
+appearance only,64,gaussian,1.1970,12,2010,1648,0.7756,1.0000,0.2512,0.4016,0.0000,0,0.5000,1,9,11,0.1000,0.0833,0.0909,10,12,0,0.9333

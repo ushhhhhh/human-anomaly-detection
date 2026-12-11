@@ -1,0 +1,656 @@
+{
+  "dataset": "ucsd_ped2",
+  "root": "datasets/UCSD_Ped2",
+  "available": true,
+  "base": "datasets/UCSD_Ped2/UCSDped2",
+  "train": {
+    "n_clips": 16,
+    "n_frames": 2550,
+    "clips": {
+      "Train001": {
+        "n_frames": 120,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 120
+        },
+        "dtypes": {
+          "uint8": 120
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train002": {
+        "n_frames": 150,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 150
+        },
+        "dtypes": {
+          "uint8": 150
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train003": {
+        "n_frames": 150,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 150
+        },
+        "dtypes": {
+          "uint8": 150
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train004": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train005": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train006": {
+        "n_frames": 150,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 150
+        },
+        "dtypes": {
+          "uint8": 150
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train007": {
+        "n_frames": 150,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 150
+        },
+        "dtypes": {
+          "uint8": 150
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train008": {
+        "n_frames": 120,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 120
+        },
+        "dtypes": {
+          "uint8": 120
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train009": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train010": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train011": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train012": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train013": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train014": {
+        "n_frames": 150,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 150
+        },
+        "dtypes": {
+          "uint8": 150
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Train015": {
+        "n_frames": 150,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 150
+        },
+        "dtypes": {
+          "uint8": 150
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": [
+          ".DS_Store"
+        ]
+      },
+      "Train016": {
+        "n_frames": 150,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 150
+        },
+        "dtypes": {
+          "uint8": 150
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      }
+    }
+  },
+  "test": {
+    "n_clips": 12,
+    "n_frames": 2010,
+    "clips": {
+      "Test001": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": [
+          ".DS_Store"
+        ]
+      },
+      "Test002": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": [
+          ".DS_Store"
+        ]
+      },
+      "Test003": {
+        "n_frames": 150,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 150
+        },
+        "dtypes": {
+          "uint8": 150
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": [
+          ".DS_Store"
+        ]
+      },
+      "Test004": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": [
+          ".DS_Store"
+        ]
+      },
+      "Test005": {
+        "n_frames": 150,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 150
+        },
+        "dtypes": {
+          "uint8": 150
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": [
+          ".DS_Store"
+        ]
+      },
+      "Test006": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Test007": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": [
+          ".DS_Store"
+        ]
+      },
+      "Test008": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": [
+          ".DS_Store"
+        ]
+      },
+      "Test009": {
+        "n_frames": 120,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 120
+        },
+        "dtypes": {
+          "uint8": 120
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": [
+          ".DS_Store"
+        ]
+      },
+      "Test010": {
+        "n_frames": 150,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 150
+        },
+        "dtypes": {
+          "uint8": 150
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      },
+      "Test011": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": [
+          ".DS_Store"
+        ]
+      },
+      "Test012": {
+        "n_frames": 180,
+        "extensions": [
+          ".tif"
+        ],
+        "shapes": {
+          "(240, 360)": 180
+        },
+        "dtypes": {
+          "uint8": 180
+        },
+        "unreadable": [],
+        "missing_numbers": [],
+        "other_files": []
+      }
+    }
+  },
+  "frame_shapes": {
+    "(240, 360)": 28
+  },
+  "frame_dtypes": {
+    "uint8": 28
+  },
+  "train_test_identical_files": 0,
+  "ground_truth": {
+    "m_file": "datasets/UCSD_Ped2/UCSDped2/Test/UCSDped2.m",
+    "clips": {
+      "Test001": {
+        "intervals_0based": [
+          [
+            60,
+            179
+          ]
+        ],
+        "n_frames": 180,
+        "n_anomalous": 120,
+        "mask_frames": 180,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 120
+      },
+      "Test002": {
+        "intervals_0based": [
+          [
+            94,
+            179
+          ]
+        ],
+        "n_frames": 180,
+        "n_anomalous": 86,
+        "mask_frames": 180,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 86
+      },
+      "Test003": {
+        "intervals_0based": [
+          [
+            0,
+            145
+          ]
+        ],
+        "n_frames": 150,
+        "n_anomalous": 146,
+        "mask_frames": 150,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 146
+      },
+      "Test004": {
+        "intervals_0based": [
+          [
+            30,
+            179
+          ]
+        ],
+        "n_frames": 180,
+        "n_anomalous": 150,
+        "mask_frames": 180,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 150
+      },
+      "Test005": {
+        "intervals_0based": [
+          [
+            0,
+            128
+          ]
+        ],
+        "n_frames": 150,
+        "n_anomalous": 129,
+        "mask_frames": 150,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 129
+      },
+      "Test006": {
+        "intervals_0based": [
+          [
+            0,
+            158
+          ]
+        ],
+        "n_frames": 180,
+        "n_anomalous": 159,
+        "mask_frames": 180,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 159
+      },
+      "Test007": {
+        "intervals_0based": [
+          [
+            45,
+            179
+          ]
+        ],
+        "n_frames": 180,
+        "n_anomalous": 135,
+        "mask_frames": 180,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 135
+      },
+      "Test008": {
+        "intervals_0based": [
+          [
+            0,
+            179
+          ]
+        ],
+        "n_frames": 180,
+        "n_anomalous": 180,
+        "mask_frames": 180,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 180
+      },
+      "Test009": {
+        "intervals_0based": [
+          [
+            0,
+            119
+          ]
+        ],
+        "n_frames": 120,
+        "n_anomalous": 120,
+        "mask_frames": 120,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 120
+      },
+      "Test010": {
+        "intervals_0based": [
+          [
+            0,
+            149
+          ]
+        ],
+        "n_frames": 150,
+        "n_anomalous": 150,
+        "mask_frames": 150,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 150
+      },
+      "Test011": {
+        "intervals_0based": [
+          [
+            0,
+            179
+          ]
+        ],
+        "n_frames": 180,
+        "n_anomalous": 180,
+        "mask_frames": 180,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 180
+      },
+      "Test012": {
+        "intervals_0based": [
+          [
+            87,
+            179
+          ]
+        ],
+        "n_frames": 180,
+        "n_anomalous": 93,
+        "mask_frames": 180,
+        "mask_agreement": 1.0,
+        "mask_n_anomalous": 93
+      }
+    },
+    "n_entries": 12,
+    "n_anomalous_frames": 1648,
+    "n_normal_test_clips": 0
+  },
+  "adapter": {
+    "train": 16,
+    "test": 12,
+    "train_annotation_types": [
+      "none"
+    ],
+    "train_video_labels": [
+      0
+    ],
+    "test_annotation_types": [
+      "interval"
+    ]
+  },
+  "problems": [],
+  "notes": [
+    "Train015: non-frame files ignored by the loader: ['.DS_Store']",
+    "Test001: non-frame files ignored by the loader: ['.DS_Store']",
+    "Test002: non-frame files ignored by the loader: ['.DS_Store']",
+    "Test003: non-frame files ignored by the loader: ['.DS_Store']",
+    "Test004: non-frame files ignored by the loader: ['.DS_Store']",
+    "Test005: non-frame files ignored by the loader: ['.DS_Store']",
+    "Test007: non-frame files ignored by the loader: ['.DS_Store']",
+    "Test008: non-frame files ignored by the loader: ['.DS_Store']",
+    "Test009: non-frame files ignored by the loader: ['.DS_Store']",
+    "Test011: non-frame files ignored by the loader: ['.DS_Store']"
+  ],
+  "ok": true
+}

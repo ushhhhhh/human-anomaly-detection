@@ -1,0 +1,9 @@
+variant,tiou_threshold,event_tp,event_fp,event_fn,event_precision,event_recall,event_f1
+raw scores,0.1000,6,3,6,0.6667,0.5000,0.5714
+raw scores,0.2500,5,4,7,0.5556,0.4167,0.4762
+raw scores,0.5000,1,8,11,0.1111,0.0833,0.0952
+raw scores,0.7500,1,8,11,0.1111,0.0833,0.0952
+"smoothed (gaussian, w=15)",0.1000,6,4,6,0.6000,0.5000,0.5455
+"smoothed (gaussian, w=15)",0.2500,4,6,8,0.4000,0.3333,0.3636
+"smoothed (gaussian, w=15)",0.5000,1,9,11,0.1000,0.0833,0.0909
+"smoothed (gaussian, w=15)",0.7500,1,9,11,0.1000,0.0833,0.0909

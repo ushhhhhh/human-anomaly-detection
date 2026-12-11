@@ -1,0 +1,3 @@
+variant,threshold,frame_auc,frame_precision,frame_recall,frame_f1,frame_fpr,event_tp,event_fp,event_fn,event_precision,event_recall,event_f1,false_alarms,mean_matched_tiou,n_pred_events,n_gt_events
+raw scores,1.2402,0.7527,0.9832,0.2130,0.3501,0.0166,1,8,11,0.1111,0.0833,0.0952,0,0.9467,9,12
+"smoothed (gaussian, w=15)",1.1970,0.7756,1.0000,0.2512,0.4016,0.0000,1,9,11,0.1000,0.0833,0.0909,0,0.9333,10,12
