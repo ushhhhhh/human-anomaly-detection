@@ -1,0 +1,177 @@
+{
+  "objective": "objective_3",
+  "source": "ucsd_ped2",
+  "target": "avenue",
+  "feature_sets": [
+    "appearance_motion",
+    "appearance"
+  ],
+  "primary_feature_set": "appearance_motion",
+  "synthetic": false,
+  "config_file": "configs\\config.yaml",
+  "seed": 42,
+  "objective_3": {
+    "source": "ucsd_ped2",
+    "target": "avenue",
+    "feature_sets": [
+      "appearance_motion",
+      "appearance"
+    ],
+    "target_val_videos": 4,
+    "calibration_percentiles": [
+      90,
+      95,
+      97.5,
+      99,
+      99.5,
+      99.9
+    ]
+  },
+  "preprocessing": {
+    "image_size": 224,
+    "normalize_mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "normalize_std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "appearance": {
+    "backbone": "resnet18",
+    "pretrained": true,
+    "batch_size": 32
+  },
+  "motion": {
+    "resize": 128,
+    "blur_kernel": 5,
+    "grid_size": 4,
+    "pixel_threshold": 0.08
+  },
+  "model": {
+    "pca_components": 64,
+    "knn_k": 5,
+    "max_memory": 20000,
+    "motion_weight": 1.0,
+    "val_fraction": 0.2
+  },
+  "postprocessing": {
+    "smoothing": "gaussian",
+    "smoothing_window": 15,
+    "threshold_mode": "val_percentile",
+    "threshold_percentile": 99.0,
+    "fixed_threshold": null,
+    "min_event_length": 5,
+    "merge_gap": 10
+  },
+  "event_evaluation": {
+    "tiou_threshold": 0.5,
+    "tiou_thresholds_report": [
+      0.1,
+      0.25,
+      0.5,
+      0.75
+    ]
+  },
+  "dataset_settings": {
+    "ucsd_ped2": {
+      "root": "datasets/UCSD_Ped2",
+      "frame_stride": 1,
+      "max_frames_per_video": null,
+      "max_videos": null
+    },
+    "avenue": {
+      "root": "datasets/Avenue",
+      "frame_stride": 1,
+      "max_frames_per_video": null,
+      "max_videos": null
+    }
+  },
+  "model_integrity": {
+    "appearance_motion": {
+      "checkpoint": "ucsd_ped2_appearance_motion.pkl",
+      "checkpoint_md5_before": "f3e59426e88abc983c4b2031647c6fef",
+      "checkpoint_md5_after": "f3e59426e88abc983c4b2031647c6fef",
+      "model_unchanged": true,
+      "fitted_on_dataset": "ucsd_ped2",
+      "fit_videos": [
+        "Train001",
+        "Train002",
+        "Train003",
+        "Train004",
+        "Train005",
+        "Train007",
+        "Train009",
+        "Train011",
+        "Train012",
+        "Train013",
+        "Train014",
+        "Train015",
+        "Train016"
+      ],
+      "source_val_videos": [
+        "Train006",
+        "Train008",
+        "Train010"
+      ],
+      "memory_size": 2100,
+      "n_train_frames": 2100,
+      "target_calibration_videos": [
+        "06",
+        "07",
+        "08",
+        "10"
+      ],
+      "target_calibration_split": "train"
+    },
+    "appearance": {
+      "checkpoint": "ucsd_ped2_appearance.pkl",
+      "checkpoint_md5_before": "16b30257837d0fe3488c5d3a12bd4d23",
+      "checkpoint_md5_after": "16b30257837d0fe3488c5d3a12bd4d23",
+      "model_unchanged": true,
+      "fitted_on_dataset": "ucsd_ped2",
+      "fit_videos": [
+        "Train001",
+        "Train002",
+        "Train003",
+        "Train004",
+        "Train005",
+        "Train007",
+        "Train009",
+        "Train011",
+        "Train012",
+        "Train013",
+        "Train014",
+        "Train015",
+        "Train016"
+      ],
+      "source_val_videos": [
+        "Train006",
+        "Train008",
+        "Train010"
+      ],
+      "memory_size": 2100,
+      "n_train_frames": 2100,
+      "target_calibration_videos": [
+        "06",
+        "07",
+        "08",
+        "10"
+      ],
+      "target_calibration_split": "train"
+    }
+  },
+  "source_metrics_reproduce_objective_2": {
+    "appearance_motion": "matches Objective 2",
+    "appearance": "matches Objective 2"
+  },
+  "data_use": {
+    "model_fit": "ucsd_ped2 training split (fit videos) only",
+    "threshold_before": "ucsd_ped2 held-out normal training videos",
+    "threshold_after": "avenue training-split videos (normal by protocol), no labels",
+    "test_labels": "metrics only; threshold_tradeoff.csv is descriptive"
+  }
+}

@@ -1,0 +1,4 @@
+threshold_variant,threshold,frame_precision,frame_recall,frame_f1,frame_fpr,false_positive_frames,false_alarms,event_tp,event_fp,event_fn,event_precision,event_recall,event_f1
+original (source threshold),1.5776,0.2422,1.0000,0.3900,1.0000,11612,0,5,16,69,0.2381,0.0676,0.1053
+recalibrated (target normal train videos),49.3323,0.9882,0.0902,0.1654,0.0003,4,0,2,14,72,0.1250,0.0270,0.0444
+change (recalibrated - original),47.7548,0.7460,-0.9098,-0.2246,-0.9997,-11608,0,-3,-2,3,-0.1131,-0.0405,-0.0608

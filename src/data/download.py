@@ -1,30 +1,40 @@
 """Download helpers for datasets that have a public, official direct link.
 
-Only UCSD Ped1/Ped2 qualify: the authors (SVCL, UC San Diego) publish one
-archive with both subsets. Every other dataset needs a manual download from
-its official page (see datasets/README.md).
+Supported (official author pages only):
+  * UCSD Ped1/Ped2 - SVCL, UC San Diego: one archive with both subsets
+  * CUHK Avenue    - CUHK (Lu, Shi, Jia, ICCV 2013): videos + ground truth zips
+Every other dataset needs a manual download from its official page (see
+datasets/README.md).
 
 Safety:
-  * one hard-coded official URL - nothing else is ever fetched;
+  * hard-coded official URLs only - nothing else is ever fetched;
   * the downloaded size must equal the server's Content-Length;
   * the SHA-256 is computed and written next to the archive (the authors do
     not publish a checksum, so it is recorded for provenance, not compared);
-  * extraction accepts only regular files/dirs under `UCSDpedN/` and rejects
-    absolute paths, `..`, links and device files (path-traversal guard).
+  * extraction rejects absolute paths, `..`, links and device files
+    (path-traversal guard); UCSD extraction keeps only `UCSDpedN/`.
 The archive and extracted frames live under datasets/, which is git-ignored.
 """
 from __future__ import annotations
 
 import hashlib
 import logging
+import re
+import shutil
+import ssl
+import subprocess
 import tarfile
+import urllib.error
 import urllib.request
+import zipfile
 from pathlib import Path, PurePosixPath
 
 logger = logging.getLogger("had")
 
 UCSD_URL = "http://www.svcl.ucsd.edu/projects/anomaly/UCSD_Anomaly_Dataset.tar.gz"
 UCSD_ARCHIVE = "UCSD_Anomaly_Dataset.tar.gz"
+AVENUE_BASE = "https://www.cse.cuhk.edu.hk/leojia/projects/detectabnormal/"
+AVENUE_ARCHIVES = ("Avenue_Dataset.zip", "ground_truth_demo.zip")
 _CHUNK = 1 << 20
 
 
@@ -37,10 +47,47 @@ def _remote_size(url: str) -> int:
     return int(size)
 
 
+def _is_cert_error(exc: Exception) -> bool:
+    return isinstance(getattr(exc, "reason", exc), ssl.SSLCertVerificationError)
+
+
+def _curl_download(url: str, dest: Path) -> Path:
+    """Fallback for HTTPS servers that omit their intermediate certificate
+    (e.g. the CUHK Avenue page): Python cannot build the chain, the OS
+    verifier (curl/Schannel on Windows, which fetches missing intermediates)
+    can. Certificate verification stays ON - curl verifies by default and no
+    insecure flag is ever passed."""
+    curl = shutil.which("curl")
+    if not curl:
+        raise IOError(f"TLS certificate of {url} cannot be verified by Python and curl is not "
+                      f"available; download it manually from the official page.")
+    head = subprocess.run([curl, "-sSIL", "--fail", url], capture_output=True, text=True, check=True).stdout
+    sizes = re.findall(r"(?im)^content-length:\s*(\d+)", head)
+    if not sizes:
+        raise IOError(f"Server did not report a size for {url}")
+    total = int(sizes[-1])
+    if dest.exists() and dest.stat().st_size == total:
+        logger.info("Archive already downloaded: %s", dest)
+        return dest
+    part = dest.with_suffix(dest.suffix + ".part")
+    logger.info("Downloading with curl (OS certificate verification): %s (%d MB)", url, total >> 20)
+    subprocess.run([curl, "-sS", "--fail", "-L", "-C", "-", "-o", str(part), url], check=True)
+    got = part.stat().st_size
+    if got != total:
+        raise IOError(f"Incomplete download: {got} of {total} bytes (run the command again to resume)")
+    part.replace(dest)
+    return dest
+
+
 def download_file(url: str, dest: Path) -> Path:
     """Download `url` to `dest`, resuming a partial `.part` file if present."""
     dest.parent.mkdir(parents=True, exist_ok=True)
-    total = _remote_size(url)
+    try:
+        total = _remote_size(url)
+    except urllib.error.URLError as exc:
+        if _is_cert_error(exc):
+            return _curl_download(url, dest)
+        raise
     if dest.exists() and dest.stat().st_size == total:
         logger.info("Archive already downloaded: %s", dest)
         return dest
@@ -134,3 +181,60 @@ def download_ucsd(cfg: dict, key: str, keep_archive: bool = True) -> Path:
     if not keep_archive:
         archive.unlink()
     return root / subset
+
+
+def extract_zip_safe(archive: Path, out_dir: Path) -> int:
+    """Extract every regular file of a zip, refusing paths that escape out_dir.
+    macOS metadata (__MACOSX/, ._*) is skipped."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    root = out_dir.resolve()
+    n = 0
+    with zipfile.ZipFile(archive) as zf:
+        for info in zf.infolist():
+            p = PurePosixPath(info.filename.replace("\\", "/"))
+            if p.is_absolute() or ".." in p.parts or (p.parts and ":" in p.parts[0]):
+                raise IOError(f"Unsafe path in archive: {info.filename}")
+            if "__MACOSX" in p.parts or p.name.startswith("._"):
+                continue
+            # symlinks are stored with unix mode S_IFLNK in the high bits
+            if (info.external_attr >> 16) & 0o170000 == 0o120000:
+                logger.warning("Skipping link %s", info.filename)
+                continue
+            target = (out_dir / p).resolve()
+            if root not in target.parents:
+                raise IOError(f"Unsafe extraction target: {target}")
+            if info.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(info) as src, open(target, "wb") as fh:
+                while chunk := src.read(_CHUNK):
+                    fh.write(chunk)
+            n += 1
+    return n
+
+
+def download_avenue(cfg: dict, keep_archive: bool = True) -> Path:
+    """Fetch the official Avenue videos and ground truth into the dataset root."""
+    from src.utils import resolve_path
+    root = resolve_path(cfg["datasets"]["avenue"]["root"])
+    sums = []
+    for name in AVENUE_ARCHIVES:
+        archive = download_file(AVENUE_BASE + name, root / "_download" / name)
+        digest = sha256(archive)
+        sums.append(f"{digest}  {name}")
+        logger.info("SHA-256 %s  %s", digest, name)
+        n = extract_zip_safe(archive, root)
+        logger.info("Extracted %d files from %s", n, name)
+        if not keep_archive:
+            archive.unlink()
+    (root / "_download" / "SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
+    return root
+
+
+def download_dataset(cfg: dict, key: str, keep_archive: bool = True) -> Path:
+    if key in ("ucsd_ped1", "ucsd_ped2"):
+        return download_ucsd(cfg, key, keep_archive)
+    if key == "avenue":
+        return download_avenue(cfg, keep_archive)
+    raise ValueError(f"No automatic download for '{key}'; see datasets/README.md")

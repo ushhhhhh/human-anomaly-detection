@@ -12,6 +12,9 @@ Checks (nothing is modified):
     compared with the .m ranges (agreement is reported, not enforced)
   * training and test clips share no frame file (content hash)
   * the adapter used by the experiments returns the same clips
+Avenue: 16/21 videos, every frame decodable, decoded frame counts, one
+volLabel .mat per test video with one label per decoded frame, no file
+shared between train and test.
 Writes outputs/metrics/dataset_verification/<dataset>.json and .md.
 """
 from __future__ import annotations
@@ -189,11 +192,139 @@ def _md(rep: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+# ======================================================================
+# CUHK Avenue (videos + per-frame pixel masks)
+# ======================================================================
+AVENUE_EXPECTED = {"train": 16, "test": 21, "train_frames": 15328, "test_frames": 15324}
+
+
+def _video_report(path: Path) -> dict:
+    """Decode every frame (the container's frame count is not always exact)."""
+    import cv2
+    cap = cv2.VideoCapture(str(path))
+    if not cap.isOpened():
+        return {"opened": False, "n_frames": 0}
+    meta = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    fps = float(cap.get(cv2.CAP_PROP_FPS))
+    n, shape = 0, None
+    while True:
+        ok, fr = cap.read()
+        if not ok:
+            break
+        shape = shape or fr.shape
+        n += 1
+    cap.release()
+    return {"opened": True, "n_frames": n, "container_frames": meta, "fps": round(fps, 2),
+            "shape": str(shape), "md5": hashlib.md5(path.read_bytes()).hexdigest()}
+
+
+def verify_avenue(cfg: dict, key: str = "avenue") -> dict:
+    from src.data.dataset_loader import _find_dir, _videos_in
+    adapter = get_adapter(key, cfg)
+    problems, notes = [], []
+    rep: dict = {"dataset": key, "root": _rel(adapter.root), "available": adapter.is_available()}
+    if not rep["available"]:
+        rep["problems"] = [adapter.missing_message()]
+        return rep
+    dirs = {"train": _find_dir(adapter.root, "training_videos"),
+            "test": _find_dir(adapter.root, "testing_videos")}
+    mask_dir = _find_dir(adapter.root, "testing_label_mask")
+    rep["folders"] = {k: _rel(v) for k, v in dirs.items()} | {"labels": _rel(mask_dir) if mask_dir else None}
+    for split, d in dirs.items():
+        vids = _videos_in(d)
+        if len(vids) != AVENUE_EXPECTED[split]:
+            problems.append(f"{split}: expected {AVENUE_EXPECTED[split]} videos, found {len(vids)}")
+        per = {p.stem: _video_report(p) for p in vids}
+        for v, r in per.items():
+            if not r["opened"] or r["n_frames"] == 0:
+                problems.append(f"{split}/{v}: cannot be decoded")
+            elif r["container_frames"] != r["n_frames"]:
+                notes.append(f"{split}/{v}: container says {r['container_frames']} frames, "
+                             f"{r['n_frames']} decoded (decoded count is used)")
+        total = sum(r["n_frames"] for r in per.values())
+        if total != AVENUE_EXPECTED[f"{split}_frames"]:
+            notes.append(f"{split}: {total} decoded frames vs {AVENUE_EXPECTED[f'{split}_frames']} "
+                         f"stated on the official page")
+        rep[split] = {"n_videos": len(vids), "n_frames": total, "videos": per}
+    shapes = Counter(r["shape"] for sp in ("train", "test") for r in rep[sp]["videos"].values())
+    rep["frame_shapes"] = dict(shapes)
+    shared = ({r["md5"] for r in rep["train"]["videos"].values()} &
+              {r["md5"] for r in rep["test"]["videos"].values()})
+    rep["train_test_identical_files"] = len(shared)
+    if shared:
+        problems.append(f"{len(shared)} video files are identical between train and test")
+
+    # ---- ground truth: one volLabel .mat per test video ----------------
+    gt = {"clips": {}}
+    for v, r in rep["test"]["videos"].items():
+        f = mask_dir / f"{int(v)}_label.mat" if mask_dir else None
+        if not f or not f.exists():
+            problems.append(f"test/{v}: label file {int(v)}_label.mat missing")
+            continue
+        try:
+            lab = ann.parse_avenue_mat(f)
+        except Exception as exc:  # noqa: BLE001 - report every bad file
+            problems.append(f"test/{v}: cannot parse {f.name}: {exc}")
+            continue
+        entry = {"label_frames": int(len(lab)), "video_frames": r["n_frames"],
+                 "n_anomalous": int(lab.sum()),
+                 "intervals_0based": [list(x) for x in ann.labels_to_intervals(lab)]}
+        if len(lab) != r["n_frames"]:
+            problems.append(f"test/{v}: {len(lab)} labels for {r['n_frames']} decoded frames")
+        gt["clips"][v] = entry
+    gt["n_anomalous_frames"] = sum(c["n_anomalous"] for c in gt["clips"].values())
+    gt["n_events"] = sum(len(c["intervals_0based"]) for c in gt["clips"].values())
+    gt["n_fully_normal_test_videos"] = sum(1 for c in gt["clips"].values() if c["n_anomalous"] == 0)
+    rep["ground_truth"] = gt
+
+    tr, te = adapter.train_videos(), adapter.test_videos()
+    rep["adapter"] = {"train": len(tr), "test": len(te),
+                      "train_video_labels": sorted({v.video_label for v in tr}),
+                      "test_annotation_types": sorted({v.annotation_type for v in te})}
+    if [v.video_id for v in tr] != list(rep["train"]["videos"]):
+        problems.append("adapter train videos differ from the files on disk")
+    if [v.video_id for v in te] != list(rep["test"]["videos"]):
+        problems.append("adapter test videos differ from the files on disk")
+    rep["problems"], rep["notes"] = problems, notes
+    rep["ok"] = not problems
+    return rep
+
+
+def _md_avenue(rep: dict) -> str:
+    if not rep.get("available"):
+        return f"# Dataset verification: avenue\n\nNOT AVAILABLE\n\n```\n{rep['problems'][0]}\n```\n"
+    g = rep["ground_truth"]
+    n_test = rep["test"]["n_frames"]
+    lines = ["# Dataset verification: avenue\n",
+             f"- Result: **{'PASS' if rep['ok'] else 'FAIL'}**",
+             f"- Folders: {rep['folders']}",
+             f"- Train: {rep['train']['n_videos']} videos, {rep['train']['n_frames']} decoded frames (normal by protocol)",
+             f"- Test: {rep['test']['n_videos']} videos, {n_test} decoded frames, {g['n_anomalous_frames']} anomalous "
+             f"({g['n_anomalous_frames'] / max(n_test, 1):.1%}), {g['n_events']} contiguous anomalous segments",
+             f"- Fully normal test videos: {g['n_fully_normal_test_videos']}",
+             f"- Frame size: {rep['frame_shapes']}",
+             f"- Identical video files shared by train and test: {rep['train_test_identical_files']}",
+             f"- Loader: {rep['adapter']['train']} train / {rep['adapter']['test']} test videos\n",
+             "## Test videos\n", "| video | frames | labels | anomalous | anomalous segments (0-based) |",
+             "|---|---|---|---|---|"]
+    for v, c in g["clips"].items():
+        lines.append(f"| {v} | {c['video_frames']} | {c['label_frames']} | {c['n_anomalous']} | "
+                     f"{c['intervals_0based']} |")
+    lines += ["\n## Training videos\n", "| video | frames | fps |", "|---|---|---|"]
+    lines += [f"| {v} | {r['n_frames']} | {r.get('fps')} |" for v, r in rep["train"]["videos"].items()]
+    lines += ["\n## Problems\n"] + ([f"- {p}" for p in rep["problems"]] or ["- none"])
+    lines += ["\n## Notes\n"] + ([f"- {n}" for n in rep["notes"]] or ["- none"])
+    return "\n".join(lines) + "\n"
+
+
 def verify_and_save(cfg: dict, key: str) -> dict:
-    if key not in EXPECTED:
-        raise ValueError(f"verify-dataset supports {sorted(EXPECTED)}")
-    rep = verify_ucsd(cfg, key)
+    if key == "avenue":
+        rep, md = verify_avenue(cfg, key), _md_avenue
+    elif key in EXPECTED:
+        rep, md = verify_ucsd(cfg, key), _md
+    else:
+        raise ValueError(f"verify-dataset supports {sorted(EXPECTED) + ['avenue']}")
     d = output_dir(cfg, "metrics", "dataset_verification")
     save_json(rep, d / f"{key}.json")
-    (d / f"{key}.md").write_text(_md(rep), encoding="utf-8")
+    (d / f"{key}.md").write_text(md(rep), encoding="utf-8")
     return rep

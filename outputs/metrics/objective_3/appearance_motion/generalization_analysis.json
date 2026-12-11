@@ -1,0 +1,49 @@
+{
+  "source": "ucsd_ped2",
+  "target": "avenue",
+  "feature_set": "appearance_motion",
+  "threshold_source": 1.5775735129925659,
+  "threshold_target_calibrated": 49.332345847354226,
+  "source_normal_val_median": 1.1177934611304623,
+  "target_normal_val_median": 4.753009740813034,
+  "target_test_normal_median": 4.80461089503321,
+  "target_test_abnormal_median": 12.30259609938419,
+  "score_shift_ratio": 4.252135932165996,
+  "target_normal_frames_above_source_threshold": 1.0,
+  "model_integrity": {
+    "checkpoint": "ucsd_ped2_appearance_motion.pkl",
+    "checkpoint_md5_before": "f3e59426e88abc983c4b2031647c6fef",
+    "checkpoint_md5_after": "f3e59426e88abc983c4b2031647c6fef",
+    "model_unchanged": true,
+    "fitted_on_dataset": "ucsd_ped2",
+    "fit_videos": [
+      "Train001",
+      "Train002",
+      "Train003",
+      "Train004",
+      "Train005",
+      "Train007",
+      "Train009",
+      "Train011",
+      "Train012",
+      "Train013",
+      "Train014",
+      "Train015",
+      "Train016"
+    ],
+    "source_val_videos": [
+      "Train006",
+      "Train008",
+      "Train010"
+    ],
+    "memory_size": 2100,
+    "n_train_frames": 2100,
+    "target_calibration_videos": [
+      "06",
+      "07",
+      "08",
+      "10"
+    ],
+    "target_calibration_split": "train"
+  }
+}

@@ -1,12 +1,12 @@
 {
   "objective": "objective_3",
-  "status": "pending",
+  "status": "completed",
   "datasets": [
     "ucsd_ped2",
     "avenue"
   ],
   "synthetic_smoke_test": false,
-  "message": "Dataset 'CUHK Avenue' (avenue) not found under datasets/Avenue.\nDownload 'Avenue Dataset.zip' and 'ground_truth_demo.zip' from\n  http://www.cse.cuhk.edu.hk/leojia/projects/detectabnormal/dataset.html\nand extract both inside the dataset root so that training_videos/,\ntesting_videos/ and testing_label_mask/ exist somewhere inside it.\n(Alternatively put frame-level labels in <root>/frame_labels/<id>.npy.)",
-  "timestamp": "2026-12-11T17:36:45",
+  "message": "",
+  "timestamp": "2026-12-11T18:47:18",
   "config": "configs\\config.yaml"
 }

@@ -1,0 +1,7 @@
+feature_set,threshold_variant,threshold,frame_precision,frame_recall,frame_f1,frame_fpr,false_positive_frames,false_alarms,event_tp,event_fp,event_fn,event_precision,event_recall,event_f1
+appearance + motion,original (source threshold),1.5776,0.2422,1.0000,0.3900,1.0000,11612,0,5,16,69,0.2381,0.0676,0.1053
+appearance + motion,recalibrated (target normal train videos),49.3323,0.9882,0.0902,0.1654,0.0003,4,0,2,14,72,0.1250,0.0270,0.0444
+appearance + motion,change (recalibrated - original),47.7548,0.7460,-0.9098,-0.2246,-0.9997,-11608,0,-3,-2,3,-0.1131,-0.0405,-0.0608
+appearance only,original (source threshold),1.1970,0.2422,1.0000,0.3900,1.0000,11612,0,5,16,69,0.2381,0.0676,0.1053
+appearance only,recalibrated (target normal train videos),4.7173,0.8492,0.0409,0.0781,0.0023,27,1,1,10,73,0.0909,0.0135,0.0235
+appearance only,change (recalibrated - original),3.5203,0.6069,-0.9591,-0.3119,-0.9977,-11585,1,-4,-6,4,-0.1472,-0.0541,-0.0817

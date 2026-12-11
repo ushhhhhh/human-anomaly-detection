@@ -2,7 +2,7 @@
 
     python main.py setup-datasets        create datasets/<NAME>/ folders + instructions
     python main.py check-datasets        which datasets are on disk?
-    python main.py download-dataset --dataset ucsd_ped2   official UCSD archive only
+    python main.py download-dataset --dataset ucsd_ped2   official archives (ucsd_ped1/2, avenue)
     python main.py verify-dataset --dataset ucsd_ped2     structural check of the files
     python main.py make-synthetic        generate the synthetic smoke-test clips
     python main.py train --dataset ucsd_ped2 [--feature-set appearance] [--force]
@@ -40,8 +40,8 @@ def cmd_check(cfg, _):
 
 
 def cmd_download(cfg, a):
-    from src.data.download import download_ucsd
-    print(f"  extracted to {download_ucsd(cfg, a.dataset, keep_archive=not a.delete_archive)}")
+    from src.data.download import download_dataset
+    print(f"  extracted to {download_dataset(cfg, a.dataset, keep_archive=not a.delete_archive)}")
 
 
 def cmd_verify(cfg, a):
@@ -94,8 +94,10 @@ def cmd_report(cfg, _):
         st = json.loads(status_f.read_text(encoding="utf-8"))
         parts.append(f"<!-- status: {st['status']} at {st['timestamp']} -->\n")
         parts.append(summ_f.read_text(encoding="utf-8") if summ_f.exists() else f"## {name}: {st['status']}\n")
+        if (md / name / "analysis.md").exists():
+            parts.append(f"Detailed analysis: [metrics/{name}/analysis.md](metrics/{name}/analysis.md)\n")
         g = output_dir(cfg, "graphs", name)
-        imgs = sorted(p.name for p in g.glob("*.png"))
+        imgs = sorted(p.relative_to(g).as_posix() for p in g.rglob("*.png"))
         if imgs:
             parts.append("Figures: " + ", ".join(f"[{i}](graphs/{name}/{i})" for i in imgs) + "\n")
     out = output_dir(cfg) / "RESULTS.md"
@@ -117,10 +119,10 @@ def main(argv=None):
     sub.add_parser("check-datasets").set_defaults(fn=cmd_check)
     sub.add_parser("make-synthetic").set_defaults(fn=cmd_synthetic)
     p = sub.add_parser("download-dataset"); p.set_defaults(fn=cmd_download)
-    p.add_argument("--dataset", required=True, choices=["ucsd_ped1", "ucsd_ped2"])
+    p.add_argument("--dataset", required=True, choices=["ucsd_ped1", "ucsd_ped2", "avenue"])
     p.add_argument("--delete-archive", action="store_true")
     p = sub.add_parser("verify-dataset"); p.set_defaults(fn=cmd_verify)
-    p.add_argument("--dataset", required=True, choices=["ucsd_ped1", "ucsd_ped2"])
+    p.add_argument("--dataset", required=True, choices=["ucsd_ped1", "ucsd_ped2", "avenue"])
     fs_choices = ["appearance", "motion", "appearance_motion"]
     p = sub.add_parser("train"); p.set_defaults(fn=cmd_train)
     p.add_argument("--dataset", required=True); p.add_argument("--feature-set", default="appearance", choices=fs_choices)

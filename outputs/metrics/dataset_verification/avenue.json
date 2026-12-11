@@ -1,0 +1,785 @@
+{
+  "dataset": "avenue",
+  "root": "datasets/Avenue",
+  "available": true,
+  "folders": {
+    "train": "datasets/Avenue/Avenue Dataset/training_videos",
+    "test": "datasets/Avenue/Avenue Dataset/testing_videos",
+    "labels": "datasets/Avenue/ground_truth_demo/testing_label_mask"
+  },
+  "train": {
+    "n_videos": 16,
+    "n_frames": 15328,
+    "videos": {
+      "01": {
+        "opened": true,
+        "n_frames": 1364,
+        "container_frames": 1364,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "6698fa577a20e658dbde1d94bf519f55"
+      },
+      "02": {
+        "opened": true,
+        "n_frames": 1511,
+        "container_frames": 1511,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "8f7790926fa8830db1c933761176d55c"
+      },
+      "03": {
+        "opened": true,
+        "n_frames": 1487,
+        "container_frames": 1487,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "1a558f746a706b1df8d751e41491224e"
+      },
+      "04": {
+        "opened": true,
+        "n_frames": 1511,
+        "container_frames": 1511,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "f37889708bc4781de3aa46708671d68f"
+      },
+      "05": {
+        "opened": true,
+        "n_frames": 815,
+        "container_frames": 815,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "e50d44db368b87c790c4511312ca68dd"
+      },
+      "06": {
+        "opened": true,
+        "n_frames": 1511,
+        "container_frames": 1511,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "43ca988e687f2e9593f230920ebcf04b"
+      },
+      "07": {
+        "opened": true,
+        "n_frames": 1099,
+        "container_frames": 1099,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "4a2e04fc531978a724d459bfd966e65d"
+      },
+      "08": {
+        "opened": true,
+        "n_frames": 1017,
+        "container_frames": 1017,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "6d8f5696d749222fb06cd3f937299ee1"
+      },
+      "09": {
+        "opened": true,
+        "n_frames": 1391,
+        "container_frames": 1391,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "13069107bed92b79973fceed2e6be458"
+      },
+      "10": {
+        "opened": true,
+        "n_frames": 1223,
+        "container_frames": 1223,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "0a82ae73626c959004a512511ef55e77"
+      },
+      "11": {
+        "opened": true,
+        "n_frames": 781,
+        "container_frames": 781,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "fdd67bb4858cbbb80b0cd0a373d65c8f"
+      },
+      "12": {
+        "opened": true,
+        "n_frames": 145,
+        "container_frames": 145,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "c0e5453d7360db9683d9d42f9366c446"
+      },
+      "13": {
+        "opened": true,
+        "n_frames": 366,
+        "container_frames": 366,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "b0b72a4322a1969e716f5b5160f07331"
+      },
+      "14": {
+        "opened": true,
+        "n_frames": 510,
+        "container_frames": 510,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "b27f7da0bea0f560bd60c26bad48d9d0"
+      },
+      "15": {
+        "opened": true,
+        "n_frames": 353,
+        "container_frames": 353,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "75f56216f3ce1cb2fdf7de2301faec5b"
+      },
+      "16": {
+        "opened": true,
+        "n_frames": 244,
+        "container_frames": 244,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "1cd666ff7716a662b155f729487f6046"
+      }
+    }
+  },
+  "test": {
+    "n_videos": 21,
+    "n_frames": 15324,
+    "videos": {
+      "01": {
+        "opened": true,
+        "n_frames": 1439,
+        "container_frames": 1439,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "02fa3a9c3142d720389ea530093ad7df"
+      },
+      "02": {
+        "opened": true,
+        "n_frames": 1211,
+        "container_frames": 1211,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "9ff703285d7f74dfd3ca8ac9b42b3b07"
+      },
+      "03": {
+        "opened": true,
+        "n_frames": 923,
+        "container_frames": 923,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "361095106907666d2d510478868fb6e2"
+      },
+      "04": {
+        "opened": true,
+        "n_frames": 947,
+        "container_frames": 947,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "55189a701801d983ff9b3737b7c6bc51"
+      },
+      "05": {
+        "opened": true,
+        "n_frames": 1007,
+        "container_frames": 1007,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "9d652ffbcc0ba429c40f775722cb63fc"
+      },
+      "06": {
+        "opened": true,
+        "n_frames": 1283,
+        "container_frames": 1283,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "f4907ec4749ddccfb9171d602d731435"
+      },
+      "07": {
+        "opened": true,
+        "n_frames": 605,
+        "container_frames": 605,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "42632b78674cc2b3a49c41c92d3fdb80"
+      },
+      "08": {
+        "opened": true,
+        "n_frames": 36,
+        "container_frames": 36,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "01a9b63aaba3bbf84cd1b68299fa68d2"
+      },
+      "09": {
+        "opened": true,
+        "n_frames": 1175,
+        "container_frames": 1175,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "226e876dda01e1e1926579d95fcdae96"
+      },
+      "10": {
+        "opened": true,
+        "n_frames": 841,
+        "container_frames": 841,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "fd4fc07bc99f4aa69f6845ce390f43c3"
+      },
+      "11": {
+        "opened": true,
+        "n_frames": 472,
+        "container_frames": 472,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "3707666303739ae15631e3a86d3d12da"
+      },
+      "12": {
+        "opened": true,
+        "n_frames": 1271,
+        "container_frames": 1271,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "7b654f49f12500fa7d7f6e5e2f2a23d4"
+      },
+      "13": {
+        "opened": true,
+        "n_frames": 549,
+        "container_frames": 549,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "49997b18d18ae36dfde49c445fbd048b"
+      },
+      "14": {
+        "opened": true,
+        "n_frames": 507,
+        "container_frames": 507,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "4a03f7b3899e75f984fc78d74e8c1378"
+      },
+      "15": {
+        "opened": true,
+        "n_frames": 1001,
+        "container_frames": 1001,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "cf22c17b29a0b992ba48fcffc8a31b12"
+      },
+      "16": {
+        "opened": true,
+        "n_frames": 740,
+        "container_frames": 740,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "768d19566d7fbe63e346389541257300"
+      },
+      "17": {
+        "opened": true,
+        "n_frames": 426,
+        "container_frames": 426,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "2881d047b7eda2acb694e4305077a381"
+      },
+      "18": {
+        "opened": true,
+        "n_frames": 294,
+        "container_frames": 294,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "6c2c1a4009cb2b50b14f170cfae9c573"
+      },
+      "19": {
+        "opened": true,
+        "n_frames": 248,
+        "container_frames": 248,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "b6adb1c5f073e9f9f0392e9b4dc440fb"
+      },
+      "20": {
+        "opened": true,
+        "n_frames": 273,
+        "container_frames": 273,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "0ae0e947de0e45c03901ba1e71faee7b"
+      },
+      "21": {
+        "opened": true,
+        "n_frames": 76,
+        "container_frames": 76,
+        "fps": 25.0,
+        "shape": "(360, 640, 3)",
+        "md5": "8c4a60c7e73d7c71ed584df8a6f5aa45"
+      }
+    }
+  },
+  "frame_shapes": {
+    "(360, 640, 3)": 37
+  },
+  "train_test_identical_files": 0,
+  "ground_truth": {
+    "clips": {
+      "01": {
+        "label_frames": 1439,
+        "video_frames": 1439,
+        "n_anomalous": 408,
+        "intervals_0based": [
+          [
+            77,
+            82
+          ],
+          [
+            94,
+            98
+          ],
+          [
+            108,
+            109
+          ],
+          [
+            115,
+            119
+          ],
+          [
+            391,
+            398
+          ],
+          [
+            407,
+            408
+          ],
+          [
+            415,
+            421
+          ],
+          [
+            502,
+            665
+          ],
+          [
+            867,
+            874
+          ],
+          [
+            877,
+            896
+          ],
+          [
+            899,
+            909
+          ],
+          [
+            931,
+            1100
+          ]
+        ]
+      },
+      "02": {
+        "label_frames": 1211,
+        "video_frames": 1211,
+        "n_anomalous": 89,
+        "intervals_0based": [
+          [
+            272,
+            319
+          ],
+          [
+            723,
+            763
+          ]
+        ]
+      },
+      "03": {
+        "label_frames": 923,
+        "video_frames": 923,
+        "n_anomalous": 87,
+        "intervals_0based": [
+          [
+            294,
+            339
+          ],
+          [
+            581,
+            621
+          ]
+        ]
+      },
+      "04": {
+        "label_frames": 947,
+        "video_frames": 947,
+        "n_anomalous": 93,
+        "intervals_0based": [
+          [
+            379,
+            427
+          ],
+          [
+            648,
+            691
+          ]
+        ]
+      },
+      "05": {
+        "label_frames": 1007,
+        "video_frames": 1007,
+        "n_anomalous": 318,
+        "intervals_0based": [
+          [
+            468,
+            785
+          ]
+        ]
+      },
+      "06": {
+        "label_frames": 1283,
+        "video_frames": 1283,
+        "n_anomalous": 429,
+        "intervals_0based": [
+          [
+            344,
+            624
+          ],
+          [
+            814,
+            824
+          ],
+          [
+            855,
+            904
+          ],
+          [
+            920,
+            1006
+          ]
+        ]
+      },
+      "07": {
+        "label_frames": 605,
+        "video_frames": 605,
+        "n_anomalous": 123,
+        "intervals_0based": [
+          [
+            299,
+            306
+          ],
+          [
+            422,
+            493
+          ],
+          [
+            562,
+            604
+          ]
+        ]
+      },
+      "08": {
+        "label_frames": 36,
+        "video_frames": 36,
+        "n_anomalous": 36,
+        "intervals_0based": [
+          [
+            0,
+            35
+          ]
+        ]
+      },
+      "09": {
+        "label_frames": 1175,
+        "video_frames": 1175,
+        "n_anomalous": 289,
+        "intervals_0based": [
+          [
+            135,
+            182
+          ],
+          [
+            495,
+            546
+          ],
+          [
+            550,
+            562
+          ],
+          [
+            564,
+            565
+          ],
+          [
+            740,
+            754
+          ],
+          [
+            874,
+            907
+          ],
+          [
+            923,
+            936
+          ],
+          [
+            945,
+            954
+          ],
+          [
+            968,
+            980
+          ],
+          [
+            1012,
+            1043
+          ],
+          [
+            1103,
+            1132
+          ],
+          [
+            1137,
+            1162
+          ]
+        ]
+      },
+      "10": {
+        "label_frames": 841,
+        "video_frames": 841,
+        "n_anomalous": 133,
+        "intervals_0based": [
+          [
+            570,
+            582
+          ],
+          [
+            592,
+            606
+          ],
+          [
+            636,
+            655
+          ],
+          [
+            677,
+            689
+          ],
+          [
+            698,
+            712
+          ],
+          [
+            723,
+            754
+          ],
+          [
+            782,
+            792
+          ],
+          [
+            804,
+            817
+          ]
+        ]
+      },
+      "11": {
+        "label_frames": 472,
+        "video_frames": 472,
+        "n_anomalous": 144,
+        "intervals_0based": [
+          [
+            12,
+            33
+          ],
+          [
+            47,
+            95
+          ],
+          [
+            112,
+            124
+          ],
+          [
+            143,
+            163
+          ],
+          [
+            307,
+            345
+          ]
+        ]
+      },
+      "12": {
+        "label_frames": 1271,
+        "video_frames": 1271,
+        "n_anomalous": 190,
+        "intervals_0based": [
+          [
+            538,
+            578
+          ],
+          [
+            591,
+            616
+          ],
+          [
+            644,
+            657
+          ],
+          [
+            672,
+            686
+          ],
+          [
+            694,
+            728
+          ],
+          [
+            758,
+            794
+          ],
+          [
+            821,
+            842
+          ]
+        ]
+      },
+      "13": {
+        "label_frames": 549,
+        "video_frames": 549,
+        "n_anomalous": 75,
+        "intervals_0based": [
+          [
+            258,
+            285
+          ],
+          [
+            457,
+            465
+          ],
+          [
+            472,
+            509
+          ]
+        ]
+      },
+      "14": {
+        "label_frames": 507,
+        "video_frames": 507,
+        "n_anomalous": 74,
+        "intervals_0based": [
+          [
+            398,
+            409
+          ],
+          [
+            416,
+            454
+          ],
+          [
+            484,
+            506
+          ]
+        ]
+      },
+      "15": {
+        "label_frames": 1001,
+        "video_frames": 1001,
+        "n_anomalous": 90,
+        "intervals_0based": [
+          [
+            497,
+            586
+          ]
+        ]
+      },
+      "16": {
+        "label_frames": 740,
+        "video_frames": 740,
+        "n_anomalous": 109,
+        "intervals_0based": [
+          [
+            631,
+            739
+          ]
+        ]
+      },
+      "17": {
+        "label_frames": 426,
+        "video_frames": 426,
+        "n_anomalous": 384,
+        "intervals_0based": [
+          [
+            0,
+            55
+          ],
+          [
+            98,
+            425
+          ]
+        ]
+      },
+      "18": {
+        "label_frames": 294,
+        "video_frames": 294,
+        "n_anomalous": 294,
+        "intervals_0based": [
+          [
+            0,
+            293
+          ]
+        ]
+      },
+      "19": {
+        "label_frames": 248,
+        "video_frames": 248,
+        "n_anomalous": 140,
+        "intervals_0based": [
+          [
+            108,
+            247
+          ]
+        ]
+      },
+      "20": {
+        "label_frames": 273,
+        "video_frames": 273,
+        "n_anomalous": 154,
+        "intervals_0based": [
+          [
+            64,
+            143
+          ],
+          [
+            167,
+            240
+          ]
+        ]
+      },
+      "21": {
+        "label_frames": 76,
+        "video_frames": 76,
+        "n_anomalous": 53,
+        "intervals_0based": [
+          [
+            13,
+            65
+          ]
+        ]
+      }
+    },
+    "n_anomalous_frames": 3712,
+    "n_events": 74,
+    "n_fully_normal_test_videos": 0
+  },
+  "adapter": {
+    "train": 16,
+    "test": 21,
+    "train_video_labels": [
+      0
+    ],
+    "test_annotation_types": [
+      "frame"
+    ]
+  },
+  "problems": [],
+  "notes": [],
+  "ok": true
+}

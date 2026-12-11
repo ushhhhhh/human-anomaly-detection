@@ -1,0 +1,5 @@
+group,n_frames,appearance_norm_median,appearance_norm_p99,motion_norm_median,motion_norm_p99
+"ucsd_ped2 normal val (Train006, Train008, Train010)",450,0.8828,1.3886,0.7013,2.0510
+ucsd_ped2 test,2010,1.1603,3.5244,1.7818,13.0819
+"avenue normal calibration (06, 07, 08, 10)",4850,4.0675,5.3582,2.8529,51.5603
+avenue test,15324,3.9591,5.3737,3.9992,80.5037

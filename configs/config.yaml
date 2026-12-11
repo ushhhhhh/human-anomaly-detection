@@ -122,7 +122,9 @@ objective_2:
 objective_3:
   source: ucsd_ped2           # the model is trained ONLY here
   target: avenue              # unseen scene: never used for training
-  feature_set: appearance
+  # First entry = primary (appearance + motion, best frame AUC in Objective 2);
+  # appearance only is kept as the baseline. The source model is never refitted.
+  feature_sets: [appearance_motion, appearance]
   # Threshold tuning (false-alarm reduction) uses NORMAL videos from the
   # TARGET scene's *training* split. Test videos/labels are never used.
   target_val_videos: 4

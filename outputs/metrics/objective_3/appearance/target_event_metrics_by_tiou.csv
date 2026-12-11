@@ -1,0 +1,9 @@
+threshold_variant,tiou_threshold,event_tp,event_fp,event_fn,event_precision,event_recall,event_f1
+original,0.1000,12,9,62,0.5714,0.1622,0.2526
+original,0.2500,7,14,67,0.3333,0.0946,0.1474
+original,0.5000,5,16,69,0.2381,0.0676,0.1053
+original,0.7500,3,18,71,0.1429,0.0405,0.0632
+recalibrated,0.1000,6,5,68,0.5455,0.0811,0.1412
+recalibrated,0.2500,2,9,72,0.1818,0.0270,0.0471
+recalibrated,0.5000,1,10,73,0.0909,0.0135,0.0235
+recalibrated,0.7500,1,10,73,0.0909,0.0135,0.0235

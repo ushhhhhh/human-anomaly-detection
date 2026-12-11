@@ -1,0 +1,7 @@
+feature_set,setting,trained_on,tested_on,threshold_from,threshold,frame_auc,frame_precision,frame_recall,frame_f1,frame_fpr,false_positive_frames,false_alarms,event_tp,event_fp,event_fn,event_precision,event_recall,event_f1,n_pred_events,n_frames,n_anomalous_frames,n_gt_events
+appearance + motion,original scene,ucsd_ped2,ucsd_ped2,ucsd_ped2 normal val,1.5776,0.7965,0.9538,0.6007,0.7372,0.1326,48,2,7,8,5,0.4667,0.5833,0.5185,15,2010,1648,12
+appearance + motion,unseen scene - before,ucsd_ped2,avenue,ucsd_ped2 normal val,1.5776,0.8448,0.2422,1.0000,0.3900,1.0000,11612,0,5,16,69,0.2381,0.0676,0.1053,21,15324,3712,74
+appearance + motion,unseen scene - after threshold tuning,ucsd_ped2,avenue,avenue normal train videos,49.3323,0.8448,0.9882,0.0902,0.1654,0.0003,4,0,2,14,72,0.1250,0.0270,0.0444,16,15324,3712,74
+appearance only,original scene,ucsd_ped2,ucsd_ped2,ucsd_ped2 normal val,1.1970,0.7756,1.0000,0.2512,0.4016,0.0000,0,0,1,9,11,0.1000,0.0833,0.0909,10,2010,1648,12
+appearance only,unseen scene - before,ucsd_ped2,avenue,ucsd_ped2 normal val,1.1970,0.6590,0.2422,1.0000,0.3900,1.0000,11612,0,5,16,69,0.2381,0.0676,0.1053,21,15324,3712,74
+appearance only,unseen scene - after threshold tuning,ucsd_ped2,avenue,avenue normal train videos,4.7173,0.6590,0.8492,0.0409,0.0781,0.0023,27,1,1,10,73,0.0909,0.0135,0.0235,11,15324,3712,74
