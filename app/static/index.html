@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Human Anomaly Detection</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<aside class="side">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M2.5 12s3.6-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.6 6.5-9.5 6.5S2.5 12 2.5 12z"/></svg>
+    <div><b>Human Anomaly</b><span>Detection dashboard</span></div>
+  </div>
+  <nav>
+    <a href="#/overview" data-nav="overview">Overview</a>
+    <a href="#/image" data-nav="image">Image analysis</a>
+    <a href="#/video" data-nav="video">Video analysis</a>
+    <a href="#/alerts" data-nav="alerts">Alerts <em id="nav-alerts"></em></a>
+    <a href="#/reports" data-nav="reports">Reports</a>
+    <a href="#/models" data-nav="models">Models &amp; limits</a>
+  </nav>
+  <div class="side-foot">CPU inference · local only<br><span id="queue-state"></span></div>
+</aside>
+<main id="view" tabindex="-1"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

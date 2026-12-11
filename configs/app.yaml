@@ -1,0 +1,84 @@
+# =====================================================================
+# Surveillance application settings (python -m app)
+# The research configuration (configs/config.yaml) is reused for the
+# ResNet-18 / motion feature pipeline; nothing here changes it.
+# =====================================================================
+
+server:
+  host: 127.0.0.1
+  port: 8000
+  data_dir: app_data              # uploads, results, SQLite history (git-ignored)
+  max_upload_mb: 500
+
+detector:                         # people + COCO objects (torchvision, BSD-3)
+  model: fasterrcnn_mobilenet_v3_large_fpn
+  min_size: 480                   # input short side; smaller = faster, less accurate
+  person_score: 0.6               # min confidence to count a person
+  object_score: 0.55              # min confidence for other objects
+  # COCO classes treated as "objects of concern" (context-dependent, never a crime by themselves)
+  concern_objects: [knife, scissors, baseball bat]
+  concern_score: 0.6
+  concern_min_detections: 2       # a video needs this many detections of the object
+
+video:
+  detect_fps: 2.0                 # detector + tracker sampling rate (frames per second)
+  anomaly_fps: 5.0                # ResNet-18 + motion anomaly sampling rate
+  motion_offset_s: 0.1            # frame differencing over 0.1 s = UCSD Ped2's 10 fps
+  max_duration_s: 600             # longer videos are analysed up to this point
+  min_duration_s: 4               # shorter -> "insufficient evidence" for anomalies
+  preview_max_width: 960          # browser preview transcode (VP8 WebM)
+
+anomaly:                          # existing research model (Objectives 1-3)
+  checkpoint: outputs/checkpoints/ucsd_ped2_appearance_motion.pkl
+  # Objective 3: absolute UCSD Ped2 thresholds do not transfer to a new scene.
+  # Scores are therefore calibrated WITHIN each video: robust z-score
+  # (median / MAD) of the smoothed k-NN distance. This assumes most of the
+  # video is normal.
+  smoothing_s: 1.5                # Gaussian smoothing window (seconds)
+  z_threshold: 3.5                # robust z above which a frame is unusual
+  min_event_s: 1.0                # shorter unusual segments are ignored
+  merge_gap_s: 1.0                # merge segments closer than this
+
+tracking:
+  max_gap_s: 1.5                  # a track survives this long without a match
+  max_speed: 4.0                  # fastest plausible person, body-heights per second (track gate)
+  fast_speed: 2.0                 # body-heights per second regarded as fast movement
+  fast_min_s: 1.0                 # fast movement must last at least this long
+  min_box_height: 40              # pixels; smaller people are too noisy for speed
+
+# EXPERIMENTAL - sustained upper-body movement observation (app/gesture.py).
+# Descriptive only: never interpreted as arguing/fighting/aggression, never
+# passed to the decision engine, never an alert. Evaluated on the uploaded
+# argument video and 7 Avenue videos (see app/README.md).
+gesture:
+  enabled: true
+  work_max_side: 480          # frames differenced at this size (longest side, px)
+  blur_kernel: 5
+  pixel_threshold: 0.08       # same value as the research motion feature
+  upper_fraction: 0.6         # top 60 % of the person box (head, shoulders, arms)
+  widen: 0.2                  # widen sideways by 20 % of box width (hands held out)
+  min_box_height_px: 48       # in the working frame; smaller people = not measurable
+  max_overlap: 0.5            # region mostly covered by other people = not measurable
+  max_background_moving: 0.02 # moving background share above this = camera / lighting change
+  active_moving_fraction: 0.06
+  min_background_ratio: 4.0
+  max_body_speed: 0.35        # body-heights/s; faster = walking, not counted
+  max_lower_to_upper: 0.5     # legs moving > this share of the upper body = walking (towards/away from camera)
+  edge_margin: 0.01           # box this close to a frame edge = person cut off -> legs not visible
+  min_full_body_aspect: 2.0   # box height / width below this = seated or cropped -> legs not visible
+  max_lower_occlusion: 0.25   # lower body covered by another person / furniture / vehicle -> obstructed
+  min_duration_s: 2.0
+  max_gap_s: 1.0
+  min_active_samples: 3
+
+# Moving-camera WARNING (app/camera.py). Recording condition only: never
+# suspicious, never an alert, no effect on anomaly thresholds, events or decisions.
+camera:
+  enabled: true
+  work_max_side: 480          # frames aligned at this size (longest side, px)
+  orb_features: 800
+  min_matches: 15             # fewer background feature matches = sample not measurable
+  people_margin: 0.05         # person boxes enlarged by 5 % before masking them out
+  sample_shift_rate: 0.02     # frame diagonals per second; above = camera moving in that sample
+  min_moving_share: 0.30      # warning when >= 30 % of measured samples are moving
+  min_samples: 6

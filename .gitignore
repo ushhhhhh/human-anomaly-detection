@@ -21,3 +21,6 @@ outputs_synthetic/
 *.pt
 *.ckpt
 *.pkl
+
+# surveillance app: uploads, results and history (local only)
+app_data/
