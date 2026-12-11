@@ -1,0 +1,12 @@
+{
+  "objective": "objective_3",
+  "status": "pending",
+  "datasets": [
+    "ucsd_ped2",
+    "avenue"
+  ],
+  "synthetic_smoke_test": false,
+  "message": "Dataset 'UCSD Ped2' (ucsd_ped2) not found under C:\\Users\\Admin\\OneDrive\\Desktop\\Human-Anomaly-Detection\\datasets\\UCSD_Ped2.\nDownload UCSD_Anomaly_Dataset.tar.gz from\n  http://www.svcl.ucsd.edu/projects/anomaly/dataset.htm\nand extract it so that the folder 'UCSDped2' (containing Train/ and Test/)\nis somewhere inside the dataset root.\n\nDataset 'CUHK Avenue' (avenue) not found under C:\\Users\\Admin\\OneDrive\\Desktop\\Human-Anomaly-Detection\\datasets\\Avenue.\nDownload 'Avenue Dataset.zip' and 'ground_truth_demo.zip' from\n  http://www.cse.cuhk.edu.hk/leojia/projects/detectabnormal/dataset.html\nand extract both inside the dataset root so that training_videos/,\ntesting_videos/ and testing_label_mask/ exist somewhere inside it.\n(Alternatively put frame-level labels in <root>/frame_labels/<id>.npy.)",
+  "timestamp": "2026-12-11T16:24:33",
+  "config": "configs\\config.yaml"
+}

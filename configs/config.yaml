@@ -1,0 +1,129 @@
+# =====================================================================
+# Human Anomaly Detection - main configuration
+# All paths are RELATIVE to the project root (the folder containing
+# main.py) unless you give an absolute path.
+# =====================================================================
+
+project:
+  seed: 42                    # fixed seed for every random choice
+  output_dir: outputs         # graphs/, metrics/, predictions/, checkpoints/
+  cache_dir: outputs/cache    # cached per-video features (safe to delete)
+  device: auto                # auto | cpu | cuda
+  num_threads: 0              # torch CPU threads (0 = let torch decide)
+
+# ---------------------------------------------------------------------
+# Datasets. `root` is where the extracted dataset lives. The loaders
+# search inside `root` for the expected sub-folders, so an extra
+# top-level folder from the archive (e.g. UCSD_Anomaly_Dataset.v1p2/)
+# is fine. See datasets/<NAME>/README.md for download instructions.
+# ---------------------------------------------------------------------
+datasets:
+  ucsd_ped1:
+    root: datasets/UCSD_Ped1
+    frame_stride: 1           # use every frame (200 frames per clip)
+    max_frames_per_video: null
+    max_videos: null          # null = all videos; an int = debugging subset
+  ucsd_ped2:
+    root: datasets/UCSD_Ped2
+    frame_stride: 1
+    max_frames_per_video: null
+    max_videos: null
+  avenue:
+    root: datasets/Avenue
+    frame_stride: 1
+    max_frames_per_video: null
+    max_videos: null
+  shanghaitech:
+    root: datasets/ShanghaiTech
+    frame_stride: 4           # 270k training frames -> sample every 4th
+    max_frames_per_video: null
+    max_videos: null
+    scenes: null              # e.g. ["01"] to use only camera/scene 01
+  ucf_crime:
+    root: datasets/UCF_Crime
+    frame_stride: 15          # 30 fps CCTV -> 2 frames/second
+    max_frames_per_video: 9000
+    max_videos: 50            # UCF-Crime is ~128 hours; subset by default
+  # Generic folder format (used by the synthetic smoke-test data and
+  # for any custom dataset): root/train/<vid>/, root/test/<vid>/,
+  # root/test_labels/<vid>.npy
+  synthetic_a:
+    type: folder
+    root: datasets/_synthetic/scene_a
+    frame_stride: 1
+    max_frames_per_video: null
+    max_videos: null
+  synthetic_b:
+    type: folder
+    root: datasets/_synthetic/scene_b
+    frame_stride: 1
+    max_frames_per_video: null
+    max_videos: null
+
+# ---------------------------------------------------------------------
+# Pre-processing and features
+# ---------------------------------------------------------------------
+preprocessing:
+  image_size: 224             # frames resized to image_size x image_size
+  normalize_mean: [0.485, 0.456, 0.406]   # ImageNet statistics
+  normalize_std: [0.229, 0.224, 0.225]
+
+appearance:
+  backbone: resnet18          # pretrained ImageNet CNN (torchvision)
+  pretrained: true            # false only for offline unit tests
+  batch_size: 32
+
+motion:                       # Objective 2 - frame differencing
+  resize: 128                 # grayscale frames resized to resize x resize
+  blur_kernel: 5              # Gaussian blur before differencing (noise)
+  grid_size: 4                # motion energy in a grid_size x grid_size grid
+  pixel_threshold: 0.08       # |diff| above this (0-1 scale) = "moving" pixel
+
+# ---------------------------------------------------------------------
+# Normality model (baseline): StandardScaler -> PCA -> k-NN distance
+# ---------------------------------------------------------------------
+model:
+  pca_components: 64
+  knn_k: 5
+  max_memory: 20000           # max normal training frames kept in memory bank
+  motion_weight: 1.0          # weight of motion block in combined features
+  val_fraction: 0.2           # share of NORMAL training videos held out for
+                              # validation (threshold calibration)
+
+# ---------------------------------------------------------------------
+# Temporal post-processing and event detection (Objective 1)
+# ---------------------------------------------------------------------
+postprocessing:
+  smoothing: gaussian         # none | moving_average | gaussian
+  smoothing_window: 15        # frames (moving average window / ~3*sigma)
+  threshold_mode: val_percentile   # val_percentile | fixed
+  threshold_percentile: 99.0  # percentile of NORMAL validation scores
+  fixed_threshold: null       # used when threshold_mode == fixed
+  min_event_length: 5         # drop detections shorter than this (frames)
+  merge_gap: 10               # merge events separated by < merge_gap frames
+
+event_evaluation:
+  tiou_threshold: 0.5         # a prediction is a TP if tIoU >= this
+  tiou_thresholds_report: [0.1, 0.25, 0.5, 0.75]
+
+# ---------------------------------------------------------------------
+# Experiments
+# ---------------------------------------------------------------------
+objective_1:
+  dataset: ucsd_ped2
+  feature_set: appearance
+  num_plot_videos: 4
+
+objective_2:
+  dataset: ucsd_ped2
+  feature_sets: [appearance, appearance_motion, motion]
+  num_plot_videos: 3
+
+objective_3:
+  source: ucsd_ped2           # the model is trained ONLY here
+  target: avenue              # unseen scene: never used for training
+  feature_set: appearance
+  # Threshold tuning (false-alarm reduction) uses NORMAL videos from the
+  # TARGET scene's *training* split. Test videos/labels are never used.
+  target_val_videos: 4
+  calibration_percentiles: [90, 95, 97.5, 99, 99.5, 99.9]

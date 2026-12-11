@@ -1,0 +1,35 @@
+# =====================================================================
+# SYNTHETIC SMOKE-TEST profile
+#
+# Runs every objective on small, procedurally generated videos so the
+# whole pipeline can be checked without the real datasets.
+# Results go to outputs_synthetic/ and are PIPELINE CHECKS ONLY - they
+# are NOT experimental results and must not be reported as such.
+#
+#   python main.py make-synthetic
+#   python main.py --config configs/synthetic.yaml all
+# =====================================================================
+base: config.yaml
+
+project:
+  output_dir: outputs_synthetic
+  cache_dir: outputs_synthetic/cache
+
+model:
+  pca_components: 32
+
+postprocessing:
+  smoothing_window: 9
+  min_event_length: 3
+  merge_gap: 6
+
+objective_1:
+  dataset: synthetic_a
+
+objective_2:
+  dataset: synthetic_a
+
+objective_3:
+  source: synthetic_a
+  target: synthetic_b
+  target_val_videos: 2
