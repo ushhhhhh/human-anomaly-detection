@@ -1,0 +1,13 @@
+{
+ "ped2_research_threshold": 1.578,
+ "UCSD Ped2 test (appearance+motion)": {
+  "videos": 12,
+  "frames": 2010,
+  "anomalous_frame_share": 0.82
+ },
+ "Avenue test (appearance+motion, Ped2 model)": {
+  "videos": 21,
+  "frames": 15324,
+  "anomalous_frame_share": 0.242
+ }
+}

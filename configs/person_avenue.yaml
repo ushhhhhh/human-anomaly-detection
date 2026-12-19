@@ -1,0 +1,51 @@
+# =====================================================================
+# EXPERIMENTAL: per-person anomaly scoring on CUHK Avenue (experiments/person_avenue).
+# Not used by the application. Inherits every research setting from config.yaml
+# (preprocessing, motion, model, postprocessing, appearance). Only experiment values are here.
+# Values marked "copied from configs/app.yaml" are checked by tests/test_person_avenue.py.
+# =====================================================================
+base: config.yaml
+
+person_avenue:
+  experimental: true
+  sample_every_frames: 5          # per-person scoring on every 5th frame (5 samples per second at 25 fps)
+
+  detector:                       # copied from configs/app.yaml detector.min_size / detector.person_score
+    min_size: 480
+    person_score: 0.6
+
+  tracker:                        # copied from configs/app.yaml tracking (the default slack is the app's 0.5)
+    max_gap_s: 1.5
+    max_speed: 4.0
+    slack: 0.5
+
+  min_box_height_px: 40           # copied from configs/app.yaml tracking.min_box_height
+  box_margin: 0.10                # person crop enlarged by 10 % of the box size on each side
+  person_smoothing_s: 0.6         # about 15 frames at 25 fps (the research smoothing window)
+  anomaly_cover: 0.5              # a box "covers" an anomaly when it holds at least this share of the anomaly pixels
+
+  operating_percentile: 99.0      # threshold = this percentile of NORMAL calibration scores
+  percentiles: [90, 95, 97.5, 99, 99.5]   # sensitivity table only; the operating point is fixed above
+  tiou_thresholds: [0.1, 0.25, 0.5, 0.75]
+
+  reproduction:                   # Objective 3 numbers that Step 0 must reproduce
+    frame_auc: 0.845              # outputs/RESULTS.md, experiments/app_anomaly/results/app_protocol_metrics.csv
+    frame_f1: 0.390
+    frame_fpr: 1.000
+    threshold: 1.578              # Ped2 validation p99 of the appearance + motion checkpoint
+    tolerance: 0.0015
+    threshold_tolerance: 0.001
+
+  reference_checkpoints:          # UCSD Ped2 checkpoints, never refitted here
+    appearance_motion: outputs/checkpoints/ucsd_ped2_appearance_motion.pkl
+    appearance: outputs/checkpoints/ucsd_ped2_appearance.pkl
+
+  app_rule:                       # copied from configs/app.yaml (video.anomaly_fps, video.motion_offset_s, anomaly)
+    anomaly_fps: 5.0
+    motion_offset_s: 0.1
+    smoothing_s: 1.5
+    z_threshold: 3.5
+    min_event_s: 1.0
+    merge_gap_s: 1.0
+
+  output_dir: outputs/person_avenue   # local default; each run gets its own run_<timestamp> folder

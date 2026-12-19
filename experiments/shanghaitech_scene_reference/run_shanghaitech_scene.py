@@ -204,6 +204,14 @@ def main(argv=None):
         cfg["project"]["cache_dir"] = args.cache_dir
     post = cfg["postprocessing"]
     adapter = get_adapter("shanghaitech", cfg)
+    if not adapter.is_available():
+        raise SystemExit(
+            f"ShanghaiTech dataset not found under: {adapter.root}\n"
+            "Nothing was run and no results were written.\n"
+            "Download shanghaitech.tar.gz from https://svip-lab.github.io/dataset/campus_dataset.html,\n"
+            "extract it so that training/videos/ (or training/frames/), testing/frames/ and\n"
+            "testing/test_frame_mask/ exist under that folder, or pass --root DIR.\n"
+            "See TEAMMATE_SETUP.md (section 'ShanghaiTech') for the full steps.")
     train, test = adapter.train_videos(), adapter.test_videos()
     scenes = sorted({r.scene for r in test})
     rows, skipped = [], []

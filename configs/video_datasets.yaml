@@ -1,0 +1,38 @@
+# Labelled video folders for the dataset inventory (experiments/dataset_inventory).
+#
+# video_root: folder that contains the category folders below. A relative path is
+#   resolved from the project root. The default ".." is the folder that holds the
+#   project. Set the HAD_VIDEO_ROOT environment variable to use another folder.
+#   No absolute local path is committed here.
+# manifest: CSV written by `scan` (under datasets/, which git ignores).
+#
+# categories: folder name (matched case-insensitively) -> label and role.
+#   role "normal"           : ordinary activity, used for the normal-activity classifier.
+#   role "abnormal_review"  : abnormal-event candidate. Every clip needs manual review,
+#                             and a folder name is never treated as proof of the label.
+# Folders that are not listed here are reported, never used for training.
+video_root: ".."
+manifest: datasets/video_manifest/manifest.csv
+report: datasets/video_manifest/inventory_report.md
+
+categories:
+  walking:  {label: walking,  role: normal}
+  standing: {label: standing, role: normal}
+  sitting:  {label: sitting,  role: normal}
+  guns:     {label: gun,      role: abnormal_review}
+  fights:   {label: fight,    role: abnormal_review}
+
+# Validation thresholds (checks only; they do not change any video).
+validation:
+  min_duration_s: 4.0          # clips shorter than this get a review warning
+  error_below_s: 1.0           # clips shorter than this are errors
+  min_short_side_px: 240       # lower resolution gets a review warning
+  min_decoded_share: 0.9       # decoded frames / declared frames below this = corrupt or truncated
+
+# Training gate (`readiness`). Training stays blocked until every label passes.
+readiness:
+  min_eligible_clips_per_label: 20
+  min_sources_per_label: 5
+  min_groups_per_eval_split_per_label: 2   # val and test each need this many source groups per label
+  split_fractions: {train: 0.6, val: 0.2, test: 0.2}
+  seed: 42
