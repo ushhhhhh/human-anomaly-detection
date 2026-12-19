@@ -11,6 +11,9 @@ const LABELS = { potentially_suspicious: "Potentially suspicious", unclassified_
 const IMAGE_NORMAL_LABEL = "No supported objects of concern detected";
 const decisionBadge = a => badge(a.decision, a.kind === "image" && a.decision === "normal" ? IMAGE_NORMAL_LABEL : undefined);
 let pollTimer = null;
+// Counts page visits. Async code keeps the value it started with and stops when it no longer matches:
+// the user has moved on, so a late response must not draw on (or navigate away from) the current page.
+let visit = 0;
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -57,6 +60,7 @@ async function refreshBadges() {
 /* ======================================================= router */
 const routes = { overview, image: imagePage, video: videoPage, alerts: alertsPage, reports: reportsPage, models: modelsPage };
 function route() {
+  visit++;
   clearInterval(pollTimer);
   const [, name = "overview", id] = location.hash.split("/");
   setNav(name);
@@ -68,6 +72,7 @@ window.addEventListener("hashchange", route);
 
 /* ======================================================= overview */
 async function overview() {
+  const v = visit;
   view.innerHTML = `<div class="head"><div><h1>Overview</h1><p>Uploads analysed on this machine</p></div>
     <div><a class="btn" href="#/image">Analyse image</a> <a class="btn primary" href="#/video">Analyse video</a></div></div>
     <div id="ov"><div class="card pad note"><span class="spin"></span>&nbsp; Loading analyses…</div></div>`;
@@ -75,15 +80,16 @@ async function overview() {
   try {
     [s, list, alerts] = await Promise.all([api("/api/stats"), api("/api/analyses?limit=1000"), api("/api/alerts")]);
   } catch (e) {
+    if (v !== visit) return;
     $("#ov").innerHTML = errorCard("The overview could not be loaded", e.message, "#/overview");
     return;
   }
+  if (v !== visit) return;
   renderOverview(s, list, alerts);
   if (list.some(a => a.status === "running" || a.status === "queued")) {
     pollTimer = setInterval(async () => {
-      if (!location.hash.startsWith("#/overview") && location.hash !== "") return clearInterval(pollTimer);
       const [st, l, al] = await Promise.all([api("/api/stats").catch(() => null), api("/api/analyses?limit=1000").catch(() => null), api("/api/alerts").catch(() => null)]);
-      if (!l || !st) return;
+      if (v !== visit || !l || !st) return;
       renderOverview(st, l, al, false);
       if (!l.some(a => a.status === "running" || a.status === "queued")) { clearInterval(pollTimer); overview(); }
     }, 2000);
@@ -217,7 +223,11 @@ function dropZone(id, accept, text, onFile) {
   el.innerHTML = `<input type="file" accept="${accept}">${text}`;
   const input = $("input", el);
   el.onclick = () => input.click();
-  input.onchange = () => input.files[0] && onFile(input.files[0]);
+  input.onchange = () => {
+    const file = input.files[0];
+    input.value = "";                    // clear the picker so choosing the same file again fires a change
+    if (file) onFile(file);
+  };
   el.ondragover = e => { e.preventDefault(); el.classList.add("over"); };
   el.ondragleave = () => el.classList.remove("over");
   el.ondrop = e => { e.preventDefault(); el.classList.remove("over"); e.dataTransfer.files[0] && onFile(e.dataTransfer.files[0]); };
@@ -227,21 +237,27 @@ function dropZone(id, accept, text, onFile) {
 async function imagePage(id) {
   view.innerHTML = `<div class="head"><div><h1>Image analysis</h1><p>People count, objects and objects of concern in a single image</p></div></div>
     <div class="drop" id="drop"></div><div id="out" style="margin-top:18px"></div>`;
+  const opened = visit;
   dropZone("#drop", "image/*", `<b>Drop an image here</b> or click to choose<br><span class="note">JPEG, PNG, BMP, WebP or TIFF</span>`, async f => {
+    const v = ++visit;                   // a newer choice replaces an older one that is still running
     $("#out").innerHTML = `<div class="card pad"><span class="spin"></span>&nbsp; Detecting people and objects… (the first run loads the models)</div>`;
     const fd = new FormData(); fd.append("file", f);
     try {
       const r = await api("/api/analyze/image", { method: "POST", body: fd });
+      refreshBadges();
+      if (v !== visit) { toast(`${r.filename}: analysis finished. Open it from Reports.`); return; }
       history.replaceState(null, "", `#/image/${r.id}`);
       renderImage(r.id, r.result, r.filename);
-      refreshBadges();
-    } catch (e) { $("#out").innerHTML = ""; toast(e.message, true); }
+    } catch (e) {
+      if (v === visit) $("#out").innerHTML = "";
+      toast(e.message, true);
+    }
   });
   if (id) {
     try {
       const a = await api(`/api/analyses/${id}`);
-      if (a.result) renderImage(id, a.result, a.filename);
-    } catch (e) { toast(e.message, true); }
+      if (opened === visit && a.result) renderImage(id, a.result, a.filename);
+    } catch (e) { if (opened === visit) toast(e.message, true); }
   }
 }
 function renderImage(id, r, filename) {
@@ -280,6 +296,8 @@ async function videoPage(id) {
       <span class="note">CPU estimate: about 5–8× the video length on “Balanced”, less on “Fast”.</span></div></div>
     <div id="out" style="margin-top:18px"></div>`;
   dropZone("#drop", "video/*,.avi,.mkv", `<b>Drop a surveillance video here</b> or click to choose<br><span class="note">MP4, AVI, MOV, MKV, WebM · analysed up to 10 minutes</span>`, async f => {
+    clearInterval(pollTimer);
+    const v = ++visit;
     const fd = new FormData();
     fd.append("file", f); fd.append("speed", $("#speed").value); fd.append("sensitivity", $("#sens").value);
     $("#out").innerHTML = `<div class="card pad fade"><div style="display:flex;justify-content:space-between;gap:12px">
@@ -287,12 +305,17 @@ async function videoPage(id) {
       <div class="progress"><i id="upbar"></i></div></div>`;
     try {
       const r = await uploadVideo(fd, frac => {
+        if (v !== visit) return;
         const pct = Math.round(frac * 100);
         $("#upbar").style.width = pct + "%"; $("#uppct").textContent = pct + "%";
         $("#upmsg").textContent = frac >= 1 ? "Checking the video…" : "Uploading…";
       });
+      if (v !== visit) { toast(`${f.name}: uploaded and added to the queue.`); refreshBadges(); return; }
       location.hash = `#/video/${r.id}`;
-    } catch (e) { $("#out").innerHTML = ""; toast(e.message, true); }
+    } catch (e) {
+      if (v === visit) $("#out").innerHTML = "";
+      toast(e.message, true);
+    }
   });
   if (id) watchVideo(id);
 }
@@ -323,8 +346,10 @@ function queueText(s) {
 }
 
 async function watchVideo(id) {
+  const v = visit;
   let a;
-  try { a = await api(`/api/analyses/${id}`); } catch (e) { toast(e.message, true); return; }
+  try { a = await api(`/api/analyses/${id}`); } catch (e) { if (v === visit) toast(e.message, true); return; }
+  if (v !== visit) return;
   if (a.status === "done") { renderVideo(id, a); return; }
   if (a.status === "failed") {
     $("#out").innerHTML = `<div class="card pad">${badge("failed", "failed")} <b>${esc(a.filename)}</b><p class="note">${esc(a.error)}</p>${deleteRowHtml(id, a.filename)}</div>`;
@@ -345,14 +370,16 @@ async function watchVideo(id) {
     $("#pcancel").disabled = true;
     try {
       const r = await api(`/api/analyses/${id}/cancel`, { method: "POST" });
+      if (v !== visit) return;
       if (r.status === "cancelled") { clearInterval(pollTimer); watchVideo(id); refreshBadges(); return; }
       cancelling = true;
       $("#pinfo").textContent = "Cancelling… it stops at its next step.";
-    } catch (e) { $("#pcancel").disabled = false; toast(e.message, true); }
+    } catch (e) { if (v === visit) $("#pcancel").disabled = false; toast(e.message, true); }
   };
   const tick = async () => {
     try {
       const s = await api(`/api/analyses/${id}`);
+      if (v !== visit) return;
       if (["done", "failed", "cancelled"].includes(s.status)) { clearInterval(pollTimer); watchVideo(id); refreshBadges(); return; }
       const p = Math.round((s.progress || 0) * 100);
       $("#pbar").style.width = p + "%"; $("#ppct").textContent = p + "%"; $("#pmsg").textContent = s.message || "";
@@ -682,12 +709,18 @@ function timelineSvg(r) {
 /* ======================================================= alerts */
 let alertFilter = "new";
 async function alertsPage() {
+  const v = visit;
   view.innerHTML = `<div class="head"><div><h1>Alerts</h1><p>Events that need a human decision. Confidence values are shown per evidence type.</p></div>
     <div class="filters" id="afilters"><span class="note">Loading…</span></div></div>
     <div class="card fade" id="alist"><div class="pad note"><span class="spin"></span>&nbsp; Loading alerts…</div></div>`;
   let all;
   try { all = await api("/api/alerts"); }
-  catch (e) { $("#alist").innerHTML = errorCard("Alerts could not be loaded", e.message, "#/alerts"); $("#afilters").innerHTML = ""; return; }
+  catch (e) {
+    if (v !== visit) return;
+    $("#alist").innerHTML = errorCard("Alerts could not be loaded", e.message, "#/alerts"); $("#afilters").innerHTML = "";
+    return;
+  }
+  if (v !== visit) return;
   const countOf = f => f === "all" ? all.length : all.filter(a => a.review_status === f).length;
   $("#afilters").innerHTML = ["new", "all", "confirmed", "dismissed", "escalated"].map(f =>
     `<button class="chip ${f === alertFilter ? "on" : ""}" data-f="${f}">${f === "new" ? "not reviewed" : f} <span class="num">${countOf(f)}</span></button>`).join("");
@@ -708,12 +741,13 @@ async function alertsPage() {
         ${["new", "confirmed", "dismissed", "escalated"].map(s => `<option ${s === a.review_status ? "selected" : ""}>${s}</option>`).join("")}</select>
         <div class="note" style="margin-top:8px">${fmtDate(a.created)}</div></div></div>`;
   }).join("") : `<div class="empty">No ${alertFilter === "all" ? "" : alertFilter + " "}alerts.</div>`;
-  document.querySelectorAll("select[data-id]").forEach(s => (s.onchange = async () => {
+  document.querySelectorAll("select[data-id]").forEach(s => { let saved = s.value; s.onchange = async () => {
     try {
       await api(`/api/alerts/${s.dataset.id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: s.value }) });
+      saved = s.value;
       toast(`Alert marked as ${s.value}`); refreshBadges();
-    } catch (e) { toast(e.message, true); }
-  }));
+    } catch (e) { s.value = saved; toast(`Not saved: ${e.message}`, true); }  // show what is really stored
+  }; });
 }
 
 /* ======================================================= reports */
@@ -721,12 +755,14 @@ async function alertsPage() {
 let reportState = { q: "", kind: "all", result: "all", sort: "newest" };
 const RESULT_OPTIONS = ["normal", "specific_activity", "insufficient_evidence", "unclassified_anomaly", "potentially_suspicious"];
 async function reportsPage() {
+  const v = visit;
   view.innerHTML = `<div class="head"><div><h1>Reports</h1><p>CSV exports and printable reports (use Print → Save as PDF)</p></div>
     <a class="btn" href="/api/reports/history.csv">Download full history (CSV)</a></div>
     <div class="card fade" id="rlist"><div class="pad note"><span class="spin"></span>&nbsp; Loading analyses…</div></div>`;
   let list;
   try { list = (await api("/api/analyses?limit=1000")).filter(a => a.status === "done"); }
-  catch (e) { $("#rlist").innerHTML = errorCard("Reports could not be loaded", e.message, "#/reports"); return; }
+  catch (e) { if (v === visit) $("#rlist").innerHTML = errorCard("Reports could not be loaded", e.message, "#/reports"); return; }
+  if (v !== visit) return;
   if (!list.length) { $("#rlist").innerHTML = `<div class="empty">No completed analyses yet.</div>`; return; }
   $("#rlist").innerHTML = `<div class="toolbar">
       <input type="search" id="rq" placeholder="Search file name" value="${esc(reportState.q)}" aria-label="Search file name">
@@ -762,10 +798,12 @@ function renderReportTable(all) {
 
 /* ======================================================= models */
 async function modelsPage() {
+  const v = visit;
   view.innerHTML = `<div class="head"><div><h1>Models &amp; limits</h1><p>What each result is based on, and what this system cannot detect</p></div></div><div id="m"><div class="card pad"><span class="spin"></span></div></div>`;
   let m, st;
   try { [m, st] = await Promise.all([api("/api/models"), api("/api/stats").catch(() => null)]); }
-  catch (e) { $("#m").innerHTML = errorCard("Model information could not be loaded", e.message, "#/models"); return; }
+  catch (e) { if (v === visit) $("#m").innerHTML = errorCard("Model information could not be loaded", e.message, "#/models"); return; }
+  if (v !== visit) return;
   // System status: read live from the server on each page load (no stored or sample values).
   const sys = `<div class="card fade"><h2>System status</h2><div class="pad"><dl class="kv">
       <dt>Web dashboard</dt><dd>responding</dd>

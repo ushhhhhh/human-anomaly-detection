@@ -217,7 +217,7 @@ select:hover { border-color: #465162; }
   .grid > * { min-width: 0; }
 }
 @media (max-width: 760px) {
-  body { grid-template-columns: minmax(0, 1fr); }
+  body { grid-template-columns: minmax(0, 1fr); align-content: start; }   /* no stretched gap under the menu */
   .side { position: static; height: auto; width: 100%; min-width: 0; }
   main { padding: 20px 16px; min-width: 0; width: 100%; }
   .brand, nav { min-width: 0; }

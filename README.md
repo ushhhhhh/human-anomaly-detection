@@ -52,7 +52,7 @@ research pipeline
 dashboard (python -m app)
   browser ─► FastAPI (app/server.py) ─► job queue (app/jobs.py, one worker) ─► analysis pipeline (app/pipeline.py)
                                                                             ├─ COCO detector (torchvision) + tracker
-                                                                            ├─ anomaly rule (within-video z-score, app/anomaly_scorer via src/)
+                                                                            ├─ anomaly rule (within-video z-score, app/anomaly.py, uses src/)
                                                                             ├─ decision engine (app/decision.py)
                                                                             └─ experimental lanes (activity, posture, people, motion pattern)
   results ─► SQLite (app_data/app.db, schema version 2) + shared media store (app_data/media, SHA-256 keyed)
@@ -77,7 +77,7 @@ app/                            dashboard: server, pipeline, detector, tracker, 
 colab/                          Google Colab workflow (datasets on Google Drive)
 tests/                          pytest suite (run offline; some tests skip when optional data is absent)
 outputs/                        results committed to the repository (see outputs/RESULTS.md)
-datasets/                       dataset folders (NOT in git; see section 4)
+datasets/                       dataset folders (NOT in git; see section 7)
 app_data/                       dashboard database and uploads (NOT in git; created on first run)
 ```
 
@@ -127,9 +127,11 @@ Full step-by-step instructions for a new machine are in **[TEAMMATE_SETUP.md](TE
 git clone https://github.com/ushhhhhh/human-anomaly-detection.git
 cd human-anomaly-detection
 py -3.12 -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+
+Use the venv's Python directly, as shown. Do not activate it: PowerShell's script policy can block
+`Activate.ps1`, and the commands in this README all call `.venv\Scripts\python.exe`.
 
 `requirements.txt` already points pip at the PyTorch CPU index. For the exact versions used on the
 development laptop, use `requirements-lock.txt` with `--extra-index-url https://download.pytorch.org/whl/cpu`.
@@ -227,8 +229,8 @@ limitations in [app/README.md](app/README.md).
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite runs offline in about 3 to 4 minutes. Last full run on the development laptop: **435 passed, 0 failed**.
-A fresh clone with no datasets or checkpoint: **421 passed, 0 failed, 14 skipped**. Tests that need an optional item
+The suite runs offline in about 3 to 4 minutes. Last full run on the development laptop: **447 passed, 0 failed**.
+A fresh clone with no datasets or checkpoint: **431 passed, 0 failed, 16 skipped**. Tests that need an optional item
 are **skipped** with the reason printed, not failed: the live database (`test_db_migration.py`), the UCSD Ped2 ground
 truth (`test_ucsd_ped2_ground_truth.py`), the S3D weights (`test_activity.py`), the pose environment and sample clip
 (`test_pose_integration.py`), and the video-pipeline and Avenue tests that need the Ped2 checkpoint
@@ -308,7 +310,7 @@ the current within-video rule? The design is written down **before** any data is
 * Earlier work on the same question with Ped2 and Avenue is in `experiments/reference_scene/` and
   `outputs/reference_scene_2026-12-19/`. Its conclusion was **not to change the production rule**.
 
-**To run it (only after the dataset is on disk, see TEAMMATE_SETUP.md, section 7):**
+**To run it (only after the dataset is on disk, see TEAMMATE_SETUP.md, section 11):**
 
 ```powershell
 .venv\Scripts\python.exe experiments\shanghaitech_scene_reference\run_shanghaitech_scene.py --help
@@ -327,6 +329,7 @@ at another copy and `--out DIR` to write somewhere else.
 | Core unit and integration tests | nothing (synthetic or tiny generated data) | run |
 | Video-pipeline tests (`test_app_pipeline_integration.py`) and one Avenue test | the Ped2 checkpoint in `outputs/checkpoints/` | skipped until the checkpoint is trained (TEAMMATE_SETUP.md, section 6) |
 | Ped2 ground-truth test | `datasets/UCSD_Ped2/` | skipped |
+| Research vs dashboard score test (`test_inference_consistency.py`) | `datasets/UCSD_Ped2/` and the Ped2 checkpoint | skipped |
 | Live database test | the owner's `app_data/app.db` (not in git) | skipped |
 | S3D activity test | S3D weights in the torch cache | skipped |
 | Pose integration test | `.pose-venv` and the pose model | skipped |

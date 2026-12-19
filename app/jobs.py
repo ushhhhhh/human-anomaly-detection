@@ -131,7 +131,11 @@ def request_cancel_job(store, queue: JobQueue, aid: str) -> str:
 
 
 def run_job(store, queue: JobQueue, aid: str, path, options: dict, analyze, make_cfg) -> str:
-    """Run one analysis and record its outcome. Returns "done", "cancelled" or "failed"."""
+    """Run one analysis and record its outcome. Returns "done", "cancelled" or "failed".
+
+    Nothing that goes wrong here may escape: an exception would end the worker thread and every
+    later job would wait forever. A failure while writing the status is logged and reported as
+    "failed" so the worker can take the next job."""
     try:
         if queue.cancel_requested(aid):
             store.update(aid, status="cancelled", message="Cancelled before it started", progress=0.0)
@@ -158,5 +162,12 @@ def run_job(store, queue: JobQueue, aid: str, path, options: dict, analyze, make
             traceback.print_exc()
             store.update(aid, status="failed", error=str(exc), message="Failed")
             return "failed"
+    except Exception as exc:  # noqa: BLE001 - the job could not even start or record its outcome
+        traceback.print_exc()
+        try:
+            store.update(aid, status="failed", error=f"Could not record the analysis ({exc})", message="Failed")
+        except Exception:  # noqa: BLE001 - the database itself is unavailable; the log has the cause
+            traceback.print_exc()
+        return "failed"
     finally:
         queue.finish(aid)

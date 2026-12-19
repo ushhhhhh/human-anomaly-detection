@@ -94,9 +94,9 @@ are reported as skipped. They are not failures. The groups and what they need ar
 
 Measured results (Python 3.12, CPU, Windows 11):
 
-* **Fresh clone, nothing else copied in** (no datasets, no checkpoint, no database): **421 passed, 0 failed, 14 skipped.**
+* **Fresh clone, nothing else copied in** (no datasets, no checkpoint, no database): **431 passed, 0 failed, 16 skipped.**
   The skips are the optional items named in the reasons printed by pytest.
-* **Development laptop** (UCSD Ped2, Avenue and the trained checkpoint present): **435 passed, 0 failed.** Your count depends
+* **Development laptop** (UCSD Ped2, Avenue and the trained checkpoint present): **447 passed, 0 failed.** Your count depends
   on which optional items you have; it should never show a failure.
 
 If you see a **failure**, send the full output to the project owner before changing anything.

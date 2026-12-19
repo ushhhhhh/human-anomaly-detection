@@ -63,11 +63,24 @@ def _video_cfg(options: dict) -> dict:
     return cfg
 
 
-def _worker():
+def _worker(queue=None):
+    """Take jobs one at a time, forever. Any error here is logged and the loop goes on, so one bad
+    job cannot stop the queue for everyone else. `queue` is injectable for tests; the server uses JOBS."""
     from app.pipeline import analyze_video
+    q = JOBS if queue is None else queue
     while True:
-        aid, (path, options) = JOBS.get()
-        jobs.run_job(STORE, JOBS, aid, path, options, analyze_video, _video_cfg)
+        aid, payload = q.get()
+        try:
+            path, options = payload
+            jobs.run_job(STORE, q, aid, path, options, analyze_video, _video_cfg)
+        except Exception:  # noqa: BLE001 - last-resort guard; run_job already handles analysis errors
+            log.exception("Worker could not run analysis %s", aid)
+            try:
+                STORE.update(aid, status="failed", error="The worker could not run this analysis", message="Failed")
+            except Exception:  # noqa: BLE001
+                log.exception("Could not record the failure of analysis %s", aid)
+        finally:
+            q.finish(aid)
 
 
 threading.Thread(target=_worker, daemon=True, name="video-worker").start()
@@ -141,7 +154,14 @@ async def analyze_image_ep(file: UploadFile = File(...)):
     d = STORE.result_dir(aid)
     d.mkdir(parents=True, exist_ok=True)
     path = d / ("upload" + Path(name).suffix.lower())
-    await _save_upload(file, path)
+    try:
+        await _save_upload(file, path)
+    except HTTPException:                   # rejected (too large or empty): leave no folder behind
+        try:
+            d.rmdir()
+        except OSError:
+            pass
+        raise
     STORE.create(aid, "image", name, {})
     from starlette.concurrency import run_in_threadpool
     from app.pipeline import AnalysisError, analyze_image
@@ -195,6 +215,7 @@ async def analyze_video_ep(file: UploadFile = File(...), speed: str = Form("bala
 
 @app.get("/api/analyses")
 def list_analyses(limit: int = 100):
+    limit = max(1, min(int(limit), 1000))   # keep one request from loading the whole history
     rows = STORE.list(limit)
     for r in rows:
         r.pop("media_sha256", None)
