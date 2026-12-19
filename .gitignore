@@ -24,3 +24,18 @@ outputs_synthetic/
 
 # surveillance app: uploads, results and history (local only)
 app_data/
+# Colab code bundle built on the laptop (uploaded to Google Drive by hand; code only)
+colab/build/
+# activity experiment: frozen-feature cache (regenerated; not a result)
+outputs/activity/cache/
+
+# zip bundles of the Colab source folders (rebuilt from the folders; the folders are what is versioned)
+/firearm_colab.zip
+experiments/firearm_colab.zip
+# first, superseded run of the reference-scene experiment (kept locally only; the corrected run is committed)
+outputs/reference_scene_2026-12-19_run1_crossfit_superseded/
+
+# pose environment (separate from .venv) and local MediaPipe model weights (licence not clearly established)
+.pose-venv/
+models/pose/
+*.task

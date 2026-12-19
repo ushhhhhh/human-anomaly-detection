@@ -1,288 +1,376 @@
 # Human Anomaly Detection in Surveillance Video
 
-An undergraduate AIML mini-project that detects abnormal human activity in fixed-camera
-surveillance video. It learns what normal activity looks like and moves from
-**frame-wise anomaly scores** to **detected abnormal events**. It is built to run on a
-laptop CPU (a GPU is used automatically if available).
+An undergraduate AIML project that looks for unusual activity in fixed-camera surveillance video.
+It has two parts that share one codebase:
 
-It has three objectives:
+1. **Research pipeline** (`main.py`, `src/`, `experiments/`): learns what normal activity looks like
+   from normal training videos, turns frame scores into events, and evaluates them against labelled
+   test sets (UCSD Ped2, CUHK Avenue, ShanghaiTech).
+2. **Surveillance dashboard** (`python -m app`): a local web app that analyses uploaded images and
+   videos, reports people and objects, and shows the anomaly score as a *potential* anomaly for review.
 
-| # | Objective | What was built |
+It runs on a laptop CPU. A GPU is used automatically if PyTorch can see one.
+
+> **Status in one paragraph.** The research pipeline and the Ped2/Avenue evaluations were run on the
+> development laptop. The dashboard runs locally and its main paths are tested. Several parts are
+> **experimental** and are labelled as such in the app: activity recognition, sitting/standing/walking,
+> people counting, the motion-pattern check and the dataset-folder labels. **Nothing in this project
+> detects firearms.** The ShanghaiTech per-scene experiment is **pre-registered but has NOT been run on
+> the real ShanghaiTech dataset**. Its code has been tested only on a small synthetic dataset with the
+> same folder layout, and those numbers are meaningless. No ShanghaiTech result exists yet.
+
+---
+
+## 1. Overview
+
+| Part | What it does | Where |
 |---|---|---|
-| 1 | **Event-level evaluation** | Temporal smoothing, a threshold set without test labels, grouping of frames into events, tIoU matching, and event TP/FP/FN/Precision/Recall/F1 compared with frame AUC |
-| 2 | **Motion feature addition** | A frame-differencing motion descriptor joined to the CNN appearance features; appearance-only vs appearance+motion comparison |
-| 3 | **Cross-scene generalisation and false-alarm reduction** | Train on one scene, test on an unseen one without retraining, then reduce false alarms by tuning the threshold on normal validation videos from the new scene |
+| Frame scoring | ResNet-18 appearance features (frozen, ImageNet) plus an optional frame-differencing motion feature; a k-NN distance to a memory bank of normal training frames gives one anomaly score per frame | `src/features`, `src/models` |
+| Event evaluation | Temporal smoothing, a threshold set from normal validation videos only, grouping of frames into events, one-to-one temporal-IoU matching | `src/evaluation` |
+| Experiments | Objective 1 (event-level evaluation), Objective 2 (motion feature), Objective 3 (cross-scene), plus protocol checks and the ShanghaiTech per-scene experiment | `experiments/` |
+| Dashboard | Upload an image or video, get people and object detections, tracked people, a within-video anomaly rule, a decision category and an HTML/CSV report. History is kept in a local SQLite database | `app/` |
 
----
+The three research objectives from the original project brief are still in place:
 
-## 1. Architecture
+| # | Objective | Status |
+|---|---|---|
+| 1 | Event-level evaluation next to frame AUC | Implemented; run on UCSD Ped2 |
+| 2 | Motion feature added to the appearance features | Implemented; run on UCSD Ped2 |
+| 3 | Cross-scene generalisation and false-alarm reduction | Implemented; run Ped2 → Avenue |
 
-```
- video frames ──► pre-processing ──► ResNet-18 (ImageNet, frozen) ──► 512-d appearance ─┐
- (folder/.avi/.mp4)  resize 224, RGB,                                                      │ StandardScaler
-                     ImageNet normalise                                                    │ + PCA(64)
-                                                                                           ▼
-             ┌── grayscale 128², blur ──► |I_t − I_{t−1}| ──► 4×4 grid energy +  ──► [appearance | w·motion]
-             │   (Objective 2)            frame difference     4 global stats (20-d)    (each block unit variance)
-             │                                                                             │
-             └─────────────────────────────────────────────────────────────────────────────┘
-                                                                                           ▼
-                           memory bank of NORMAL training frames ──► k-NN distance (k=5) = anomaly score per frame
-                                                                                           ▼
-   Objective 1:  temporal smoothing ─► threshold (99th pct of normal-validation scores) ─► merge gaps / drop
-                 short runs ─► events ─► tIoU matching with ground truth ─► event P / R / F1  (+ frame AUC)
-   Objective 3:  same model on an unseen scene ─► FPR, false alarms ─► threshold re-calibrated on normal
-                 videos of the new scene (no retraining, no test labels) ─► before / after comparison
-```
-
-### Baseline model (why this one)
-
-* **Appearance features:** a pretrained ResNet-18 with its classifier removed. Every frame
-  becomes a 512-d vector. The CNN is never fine-tuned: training a deep network is not
-  needed and would not be practical on a laptop.
-* **Training (one-class):** these datasets only have *normal* training videos, so the model
-  learns what normal looks like. Features of normal training frames are standardised,
-  reduced with PCA to 64 dimensions, and stored as a **memory bank**.
-* **Anomaly score:** the mean Euclidean distance from a frame to its *k* = 5 nearest
-  frames in the memory bank. Frames unlike anything seen in normal training get a higher
-  score. This is a standard and well-understood approach, and every part is easy to
-  explain and inspect.
-* **Validation:** about 20% of the normal training videos (whole videos, never single
-  frames) are held out of the memory bank. Their scores show what normal scores look like,
-  and that sets the decision threshold. Test labels are never used to choose a threshold.
-
-### Code layout
+## 2. Architecture
 
 ```
-configs/config.yaml          all paths and parameters (relative paths, no absolute paths)
-configs/synthetic.yaml       smoke-test profile (synthetic clips -> outputs_synthetic/)
-main.py                      single command-line entry point
-src/
-  data/annotations.py        parsers for every annotation format (UCSD .m, Avenue .mat, ShanghaiTech .npy, UCF txt)
-  data/dataset_loader.py     one adapter per dataset -> VideoRecord(video_id, frames, labels...)
-  data/preprocessing.py      frame reading (image folders and video files), resize, normalisation
-  data/synthetic.py          synthetic smoke-test clip generator (NOT a dataset)
-  features/appearance.py     ResNet-18 appearance features
-  features/motion.py         frame-differencing motion feature            (Objective 2)
-  features/extract.py        per-video feature extraction with disk cache
-  models/baseline.py         NormalityModel: scaler + PCA + k-NN memory bank
-  models/anomaly_scorer.py   frame scores, temporal smoothing, threshold calibration
-  training/train.py          training, normal validation split, checkpoints
-  inference.py               score a test set and save frame scores, predictions and events
-  evaluation/frame_metrics.py  AUC, frame P/R/F1/FPR
-  evaluation/event_detection.py  threshold -> events                       (Objective 1)
-  evaluation/event_metrics.py    tIoU, matching, event P/R/F1               (Objective 1)
-  evaluation/evaluate.py         one shared evaluation used by all objectives
-  evaluation/cross_scene.py      unseen-scene analysis, false-alarm reduction  (Objective 3)
-  visualization/plots.py     all figures
-experiments/objective_{1,2,3}/run_objective_{1,2,3}.py   the three experiments
-tests/                       pytest suite (39 tests, runs offline in under a minute)
-outputs/                     metrics/ (CSV + summary.md), graphs/ (PNG), predictions/, checkpoints/
+research pipeline
+  video frames ─► resize 224, ImageNet normalise ─► ResNet-18 (frozen) ─► 512-d ─► scaler + PCA(64) ─┐
+                                                                                                    ├─► k-NN (k=5)
+  frame differencing (128², blur) ─► 4×4 grid + 4 global stats = 20-d motion (Objective 2) ────────┘   distance to a
+                                                                                                        normal memory bank
+  per frame score ─► Gaussian smoothing ─► threshold (99th percentile of NORMAL validation scores)
+                  ─► events (merge gaps, drop short runs) ─► tIoU matching ─► event P / R / F1, frame AUC
+
+dashboard (python -m app)
+  browser ─► FastAPI (app/server.py) ─► job queue (app/jobs.py, one worker) ─► analysis pipeline (app/pipeline.py)
+                                                                            ├─ COCO detector (torchvision) + tracker
+                                                                            ├─ anomaly rule (within-video z-score, app/anomaly_scorer via src/)
+                                                                            ├─ decision engine (app/decision.py)
+                                                                            └─ experimental lanes (activity, posture, people, motion pattern)
+  results ─► SQLite (app_data/app.db, schema version 2) + shared media store (app_data/media, SHA-256 keyed)
 ```
 
----
+Code layout (the important parts):
 
-## 2. Installation
+```
+main.py                         command-line entry point for the research pipeline
+configs/config.yaml             research settings (dataset folders are relative paths)
+configs/app.yaml                dashboard settings, including the experimental lanes
+configs/video_datasets.yaml     labelled-video folders for the dataset inventory
+src/data/                       dataset adapters, annotation parsers, frame reading, download helpers
+src/features/                   appearance (ResNet-18) and motion features, feature cache
+src/models/                     k-NN normality model, anomaly scoring, smoothing, threshold
+src/evaluation/                 frame metrics, event detection, tIoU matching, shared evaluation
+experiments/                    objective_1..3, protocol_check, app_anomaly, reference_scene,
+                                shanghaitech_scene_reference, activity, motion_pattern, person_avenue,
+                                firearm_colab, fight_colab, dataset_inventory
+app/                            dashboard: server, pipeline, detector, tracker, decision engine,
+                                storage and migrations, reports, experimental lanes, static front end
+colab/                          Google Colab workflow (datasets on Google Drive)
+tests/                          pytest suite (run offline; some tests skip when optional data is absent)
+outputs/                        results committed to the repository (see outputs/RESULTS.md)
+datasets/                       dataset folders (NOT in git; see section 4)
+app_data/                       dashboard database and uploads (NOT in git; created on first run)
+```
 
-Requires Python 3.10-3.12 and about 1.5 GB of disk space for PyTorch (CPU build).
+## 3. Features
 
-```bash
-cd Human-Anomaly-Detection
-python -m venv .venv
-# Windows:  .venv\Scripts\activate          Linux/macOS:  source .venv/bin/activate
+**Research**
+* One-class anomaly scoring: trained only on normal videos, with frame, event and cross-scene metrics.
+* Threshold chosen from normal validation videos only. Test labels are never used to pick it.
+* Reproducible: every random choice uses `project.seed`; checkpoints and feature caches are keyed by a hash of their settings.
+* Trivial baselines (flag every frame, flag no frame) are reported next to the Ped2 results (section 13), because frame and event F1 depend strongly on the anomalous share of a test set.
+
+**Dashboard** (`python -m app`, then open http://127.0.0.1:8000)
+* Image analysis: people and COCO objects (Faster R-CNN MobileNetV3, torchvision).
+* Video analysis: frame sampling, a greedy centre-distance person tracker, people counts, fast-movement context, object-of-concern hits, the within-video anomaly rule, and a camera-movement warning.
+* Decision categories (exact wording in `app/decision.py`):
+  * *Normal activity*: no anomaly and no object of concern.
+  * *Insufficient evidence*: too little usable video.
+  * *Supported activity*: a supported activity was seen (informational, not an alert).
+  * *Potential anomaly*: the rule found an unusual segment; it is for review only and is never called a confirmed event.
+  * *Potentially suspicious*: an anomaly that overlaps an object of concern, or an object of concern seen repeatedly. Shown for review.
+* Job queue with progress and cancellation, a shared media store keyed by SHA-256, history, alerts, and HTML and CSV reports.
+* Upload limit 500 MB (`server.max_upload_mb`). Unreadable images and videos are reported with a clear message and do not stay "running".
+
+**Experimental (labelled in the app; not validated; never an alert)**
+* Activity recognition: pretrained S3D (Kinetics-400) on 3-second windows. Uses only weights already in the local torch cache; never downloads them.
+* Sitting / standing / walking: MediaPipe Pose in a separate environment (`.pose-venv`).
+* People counting: visible-in-frame counts are exact for each sampled frame; the unique count is an estimate.
+* Motion-pattern check: optical-flow summary, run on demand.
+* Dataset-folder labels: off by default (`research.dataset_labels: false`).
+
+**Not supported (the app says so and never reports them as detected)**: firearms and pointing a firearm, argument or verbal conflict, fighting, snatching, falling. See `app/FIREARMS.md` and `app/README.md`.
+
+## 4. Technology stack
+
+* Python 3.12 (tested on Windows 11 with Python 3.12.3). Google Colab was tested with Python 3.13.
+* PyTorch and torchvision (CPU build by default), OpenCV (headless), NumPy, pandas, SciPy, scikit-learn, PyYAML, matplotlib.
+* FastAPI, uvicorn, python-multipart, SQLite (standard library).
+* Front end: plain HTML, CSS and JavaScript (no build step).
+* Tests: pytest.
+* Optional: MediaPipe 1.3.0 in `.pose-venv` (see `requirements-pose.txt`); Node.js for an optional JavaScript syntax check.
+
+## 5. Installation
+
+Full step-by-step instructions for a new machine are in **[TEAMMATE_SETUP.md](TEAMMATE_SETUP.md)**. In short:
+
+```powershell
+git clone https://github.com/ushhhhhh/human-anomaly-detection.git
+cd human-anomaly-detection
+py -3.12 -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-The first run downloads the ResNet-18 ImageNet weights (~45 MB) into the PyTorch cache.
+`requirements.txt` already points pip at the PyTorch CPU index. For the exact versions used on the
+development laptop, use `requirements-lock.txt` with `--extra-index-url https://download.pytorch.org/whl/cpu`.
+Full details: TEAMMATE_SETUP.md, section 3.
 
-## 3. Dataset setup
+The first analysis downloads the torchvision COCO detector weights (about 78 MB) and the ImageNet ResNet-18
+weights (about 47 MB) into the torch cache. Nothing else is downloaded automatically.
 
-```bash
-python main.py setup-datasets     # creates datasets/<NAME>/ with a README in each
-python main.py check-datasets     # shows which datasets are on disk
+## 6. Environment and configuration
+
+* **Paths:** every path in `configs/*.yaml` is relative to the project folder. Nothing in the repository
+  depends on a particular user's folders.
+* **Environment variables** (optional):
+
+| Variable | Used for | Default |
+|---|---|---|
+| `HAD_APP_DATA_DIR` | dashboard data folder (database, uploads, backups) | `app_data` |
+| `HAD_DB_MIGRATE` | `refuse` (default), or `apply` to upgrade an older database automatically (with a verified backup first) | `refuse` |
+| `HAD_POSE_PYTHON` | Python in the pose environment | `.pose-venv/Scripts/python.exe` |
+| `HAD_POSE_MODEL` | path to the MediaPipe pose model | `models/pose/pose_landmarker_lite.task` |
+| `HAD_VIDEO_ROOT` | folder that holds the labelled clips for the motion-pattern check | the folder that contains the project |
+
+* **Secrets:** the project needs no API keys, passwords or tokens. The Colab notebook asks the user to
+  sign in to Google Drive in the browser; it never stores or prints a password or token.
+
+## 7. Datasets
+
+Datasets are **not** in the repository. They are large and have their own licences. The official sources and
+expected folder layouts are in [datasets/README.md](datasets/README.md). The short version:
+
+| Dataset | Folder | Official source |
+|---|---|---|
+| UCSD Ped1 / Ped2 | `datasets/UCSD_Ped1/`, `datasets/UCSD_Ped2/` | http://www.svcl.ucsd.edu/projects/anomaly/dataset.htm |
+| CUHK Avenue | `datasets/Avenue/` | http://www.cse.cuhk.edu.hk/leojia/projects/detectabnormal/dataset.html |
+| **ShanghaiTech Campus** | `datasets/ShanghaiTech/` | **https://svip-lab.github.io/dataset/campus_dataset.html** (`shanghaitech.tar.gz`) |
+| UCF-Crime | `datasets/UCF_Crime/` | https://www.crcv.ucf.edu/projects/real-world/ |
+
+Check what is on disk:
+
+```powershell
+.venv\Scripts\python.exe main.py check-datasets
 ```
 
-Download links, the expected folder layouts and **how the annotation formats differ**
-(for example UCF-Crime's video-level training labels) are in
-[datasets/README.md](datasets/README.md). Experiments whose datasets are missing are
-recorded as **PENDING**. No results are produced for them and no data is faked.
+A missing dataset never breaks the rest of the project: the objectives that need it are recorded as
+**PENDING** and no result is faked.
 
-## 4. Quick check without any dataset (synthetic smoke test)
+## 8. Checkpoints and model files
 
-```bash
-python main.py make-synthetic
-python main.py --config configs/synthetic.yaml all      # ~5 min the first time, then cached
+| File | In git? | How to obtain it |
+|---|---|---|
+| `outputs/checkpoints/*.pkl` (research models, git-ignored) | No | Train on UCSD Ped2: `python main.py train --dataset ucsd_ped2 --feature-set appearance_motion` (needs Ped2 on disk). The dashboard needs `ucsd_ped2_appearance_motion.pkl`. |
+| torchvision ImageNet ResNet-18, COCO Faster R-CNN | No | Downloaded automatically into the torch cache on first use |
+| S3D Kinetics-400 weights (activity lane) | No | Optional. Place in the torch cache; the app never downloads them |
+| MediaPipe pose model (`models/pose/`, git-ignored) | No | Optional. Copy by hand (licence not clearly established) |
+
+Verify every model file with the read-only checker: `python -m app.model_files` (exit code 0 means all present and matching). Details and SHA-256 values are in [app/README.md](app/README.md).
+
+## 9. Database
+
+* The dashboard stores its data in `app_data/app.db` (SQLite). A **fresh** database is created automatically on first start at the current schema version (**2**). Nothing needs to be imported.
+* Schema version 2 adds a `media` table and `analyses.media_sha256`. The server **refuses to start** on an older database by default: it stops with an error that lists the commands below, and the file is not changed.
+* Check or upgrade a database explicitly (both commands are safe to run on a copy first):
+
+```powershell
+.venv\Scripts\python.exe -m app.db_migrate --db app_data\app.db            # preview only (default)
+.venv\Scripts\python.exe -m app.db_migrate --db app_data\app.db --apply    # back up, then upgrade
 ```
 
-This runs all three objectives on small, procedurally generated clips with walking
-"pedestrians", plus "runners" and "vehicles" as anomalies. It writes to
-`outputs_synthetic/`, and every summary carries a **SYNTHETIC SMOKE TEST** banner. These
-numbers only show that the pipeline works. **They are not experimental results.**
+* `--apply` first writes a verified backup to `app_data/backups/` (SQLite backup API, integrity and row-count
+  check), upgrades additively, and aborts if any row would be lost. Existing rows are never deleted.
+* The owner's live database and personal analysis records are **not** in the repository and must never be committed.
 
-## 5. Running the real experiments
+## 10. Running the dashboard
 
-The default config uses **UCSD Ped2** for Objectives 1 and 2, and **Ped2 → Avenue** for
-Objective 3.
-
-```bash
-python main.py train --dataset ucsd_ped2                           # baseline model (appearance)
-python main.py train --dataset ucsd_ped2 --feature-set appearance_motion
-python main.py infer --dataset ucsd_ped2                           # frame scores + events CSV
-
-python main.py objective1          # Experiment 1: frame-level vs event-level evaluation
-python main.py objective2          # Experiment 2: appearance vs appearance+motion
-python main.py objective3          # Experiment 3: original vs unseen scene, before/after tuning
-python main.py report              # collects everything into outputs/RESULTS.md
-
-python main.py all                 # all three objectives + report
+```powershell
+.venv\Scripts\python.exe -m app                 # http://127.0.0.1:8000
+.venv\Scripts\python.exe -m app --port 8010     # another port
 ```
 
-Each experiment can also be run on its own:
-`python experiments/objective_1/run_objective_1.py --config configs/config.yaml`.
+The server listens on `127.0.0.1` only. To test with a scratch database, set `HAD_APP_DATA_DIR` to a new folder.
 
-To use other datasets, edit `configs/config.yaml`. For example:
+## 11. Using the front end
 
-```yaml
-objective_1: {dataset: avenue}
-objective_3: {source: ucsd_ped2, target: shanghaitech}
+Open http://127.0.0.1:8000, choose an image or video, and start the analysis. Progress is shown while the
+job runs; cancelling is supported. Finished analyses appear in the history, with a result page, a preview,
+an HTML report and a CSV export. Alerts for *potentially suspicious* results are listed separately.
+
+Read the result as a **prompt for review**, not a verdict. The anomaly rule compares each part of a video
+with the rest of that video, so an unusual event that fills most of the video is not found by it. See the
+limitations in [app/README.md](app/README.md).
+
+## 12. Tests
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
 ```
 
-For cross-scene tests within ShanghaiTech, copy the `shanghaitech` entry under two keys
-with `scenes: ["01"]` and `scenes: ["04"]`, and use those keys as `source` and `target`.
+The suite runs offline in about 3 to 4 minutes. Last full run on the development laptop: **435 passed, 0 failed**.
+A fresh clone with no datasets or checkpoint: **421 passed, 0 failed, 14 skipped**. Tests that need an optional item
+are **skipped** with the reason printed, not failed: the live database (`test_db_migration.py`), the UCSD Ped2 ground
+truth (`test_ucsd_ped2_ground_truth.py`), the S3D weights (`test_activity.py`), the pose environment and sample clip
+(`test_pose_integration.py`), and the video-pipeline and Avenue tests that need the Ped2 checkpoint
+(`test_app_pipeline_integration.py`, `test_person_avenue.py`).
 
-Reproducibility: every random choice (validation split, PCA, memory-bank subsample) uses
-`project.seed`. Checkpoints and feature caches are keyed by a hash of every relevant
-setting, so changing the config never reuses stale results. Re-running gives identical
-numbers.
+Other checks:
 
-## 6. Tests
-
-```bash
-python -m pytest -q
+```powershell
+.venv\Scripts\python.exe -m compileall -q app src experiments main.py   # syntax of every module
+node --check app\static\app.js                                           # front-end syntax (needs Node.js)
+.venv\Scripts\python.exe experiments\shanghaitech_scene_reference\run_shanghaitech_scene.py --help
 ```
 
-The tests cover:
-* each dataset adapter, using tiny copies of each official folder layout
-* each annotation parser
-* smoothing, thresholding, event grouping, tIoU and matching
-* that the motion feature is really extracted, and that it changes the score of the
-  combined model but not the appearance-only one
-* checkpoint invalidation and no fit/validation overlap
-* an end-to-end run of all three experiments
-* PENDING handling for missing datasets
+## 13. UCSD Ped2 evaluation
 
----
+The UCSD Ped2 test set has 12 videos and 2,010 frames, of which 82.0% are anomalous (1,648 frames). The
+frame ranges in `UCSDped2.m` were checked against the per-frame pixel masks on all 12 clips and agree.
 
-## 7. The three objectives in detail
+Saved results (`outputs/protocol_check_2026-12-19/protocol_check.md`, using the saved checkpoints; no training was run):
 
-### Objective 1 - Event-level evaluation (`experiments/objective_1`)
+| Feature set | Threshold | Frame AUC | Frame F1 | Event F1 (tIoU 0.5) | False-alarm events |
+|---|---|---|---|---|---|
+| appearance | 1.197 | 0.776 | 0.402 | 0.091 | 0 |
+| appearance + motion | 1.578 | 0.797 | 0.737 | 0.519 | 2 |
+| motion only | 0.779 | 0.751 | 0.803 | 0.600 | 3 |
+| *constant: flag every frame* | — | — | 0.901 | 0.917 | — |
 
-1. **Frame scores:** k-NN distance per frame (section 1).
-2. **Smoothing:** Gaussian filter over time (`postprocessing.smoothing`, `smoothing_window`;
-   moving average is also available). Single-frame spikes are mostly noise, while real
-   events last many frames.
-3. **Thresholding:** `threshold_percentile` (default 99) of the smoothed scores on the
-   **normal validation videos**, i.e. roughly a 1% frame FPR on normal data. A fixed
-   threshold can be set instead. Raw and smoothed scores are calibrated separately.
-4. **Events:** consecutive frames above the threshold form a run. Runs separated by fewer
-   than `merge_gap` frames are merged, and runs shorter than `min_event_length` are
-   dropped.
-5. **tIoU** = |P ∩ G| / |P ∪ G| in frames.
-6. **Matching:** for each video, all (predicted, GT) pairs are sorted by tIoU, highest
-   first. Pairs are accepted one-to-one while tIoU ≥ `tiou_threshold` (default 0.5).
-   TP = matched pairs, FP = unmatched predictions, FN = unmatched GT events. Counts are
-   summed over videos to give Precision, Recall and F1.
-   **False alarms** are the subset of FPs that overlap no GT event at all. A detection
-   that overlaps an anomaly but is badly localised is an FP, not a false alarm.
-7. **Outputs:**
-   * `frame_vs_event_metrics.csv`: frame AUC/P/R/F1 next to event metrics, for raw and
-     smoothed scores
-   * `event_metrics_by_tiou.csv` (tIoU 0.1/0.25/0.5/0.75)
-   * `event_matches.csv` and `ground_truth_events.csv`
-   * figures: raw/smoothed score curves with GT shading, GT-vs-predicted timelines, ROC,
-     and a threshold sensitivity plot (descriptive only)
+Because 82% of the frames are anomalous, a predictor that flags everything scores higher on F1 than the
+model. Read the frame AUC and the event metrics first. Protocol details: [EVALUATION_PROTOCOL.md](EVALUATION_PROTOCOL.md).
 
-*Why both:* frame AUC is threshold-free and rewards ranking frames correctly. Event
-metrics ask the operational question: "did the system raise one alert per incident, at
-the right time, without extra alerts?" A model can have a good AUC but fragmented or
-mistimed events.
+Run:
 
-### Objective 2 - Motion feature (`experiments/objective_2`)
+```powershell
+.venv\Scripts\python.exe main.py train --dataset ucsd_ped2 --feature-set appearance_motion
+.venv\Scripts\python.exe main.py infer --dataset ucsd_ped2
+.venv\Scripts\python.exe main.py objective1
+.venv\Scripts\python.exe experiments\protocol_check\run_protocol_check.py
+```
 
-* **Choice:** frame differencing rather than optical flow. All datasets use static
-  cameras, it costs one subtraction per pixel, and it needs no extra model.
-* **Descriptor (20-d):** the frame is converted to grayscale, resized to 128×128 and
-  blurred, then D = |I_t − I_{t−1}|. From D we take the mean of each cell of a 4×4 grid,
-  plus the global mean, standard deviation, fraction of moving pixels (D > 0.08) and the
-  maximum cell energy. This captures *where* motion happens and *how strong* it is, which
-  separates running, cycling or vehicles from walking people that look the same.
-* **Normalisation:** values are in [0, 1]. Each dimension is then standardised using
-  normal training frames only.
-* **Integration:** `feature_set: appearance_motion` concatenates [PCA(appearance) and
-  motion], with each block scaled to unit training variance and the motion block weighted
-  by `model.motion_weight`. The k-NN model, threshold protocol and evaluation stay
-  unchanged, so the comparison only measures the effect of the feature. A motion-only
-  ablation is also reported.
-* **Outputs:**
-  * `feature_comparison.csv` (AUC, frame and event P/R/F1)
-  * `motion_feature_separability.csv` (Cohen's d per motion dimension)
-  * figures: motion maps for a normal and an abnormal frame, motion energy over time,
-    score curves and ROC for both models
+## 14. CUHK Avenue evaluation
 
-### Objective 3 - Cross-scene generalisation (`experiments/objective_3`)
+Avenue's test set has 21 videos and 15,324 frames, of which 24.2% are anomalous. Ground truth is
+per-frame pixel masks (`testing_label_mask`). The Ped2-trained model is applied to Avenue without
+retraining (Objective 3).
 
-* **Train** on `source` (default UCSD Ped2). **Test** on `target` (default Avenue) with
-  identical pre-processing and features, and no retraining.
-* **Reported:** precision, recall, F1, AUC, **FPR**, false-positive frames, **number of
-  false alarms**, and event metrics for:
-  1. the original scene
-  2. the unseen scene with the source threshold ("before")
-  3. the unseen scene after threshold tuning ("after")
-* **False-alarm reduction (option A, threshold tuning):** the threshold is re-calibrated
-  as the 99th percentile of scores on `target_val_videos` **normal videos from the
-  target's training split**. The model is unchanged, and target test videos and labels
-  are never used.
-* **Why false alarms happen:** the k-NN score is a distance to the *source* memory bank.
-  A new background, viewpoint, scale of people, lighting and colour make every target
-  frame look unfamiliar, so the score distribution of normal frames shifts upwards. The
-  experiment measures this shift (`generalization_analysis.json`, score histograms) and
-  writes an explanation based on the measured numbers into `summary.md`.
-* **Trade-off:** `threshold_tradeoff.csv` and its plot show FPR against recall for
-  several calibration percentiles, all chosen on validation data only. A lower
-  false-alarm rate is paid for with missed anomalies.
+The dashboard's within-video rule was compared with the research threshold on Avenue, with the sensitivity
+presets. Saved numbers: `experiments/app_anomaly/results/app_protocol_metrics.csv` and its
+[README](experiments/app_anomaly/results/README.md). Briefly: on Avenue the within-video rule gives far fewer
+false-alarm frames than the absolute research threshold (FPR 0.073 against 1.000 at the research threshold
+for the same model), while on Ped2 it finds fewer anomalies, because most of Ped2 is anomalous throughout.
 
----
+Run:
 
-## 8. Understanding the outputs
+```powershell
+.venv\Scripts\python.exe main.py objective3
+```
 
-| File | Meaning |
-|---|---|
-| `outputs/RESULTS.md` | combined report of all objectives (PENDING when data is missing) |
-| `outputs/metrics/objective_N/summary.md` | tables and explanation for one objective |
-| `outputs/metrics/objective_N/*.csv` | every metric in machine-readable form |
-| `outputs/metrics/objective_N/STATUS.json` | completed or pending, dataset, timestamp, synthetic flag |
-| `outputs/graphs/objective_N/*.png` | all figures |
-| `outputs/predictions/.../frame_scores.csv` | video, frame, raw and smoothed score, prediction, label |
-| `outputs/predictions/.../events.csv` | detected events (start, end, length, peak score) |
-| `outputs/checkpoints/*.pkl` | trained models (with their normal-validation scores) |
+Results are summarised in `outputs/RESULTS.md`.
 
-**Metric definitions:**
-* **AUC:** frame-level ROC AUC over all test frames pooled. There is no per-video
-  normalisation, because that uses the statistics of each test video.
-* **FPR** = FP / (FP + TN) over frames.
-* **False alarms:** predicted events with no overlap with any GT event.
+## 15. ShanghaiTech per-scene reference experiment (NOT RUN)
 
-## 9. Limitations
+**This experiment has not been run on the real ShanghaiTech dataset.** No ShanghaiTech result exists in
+this repository. The code has been checked only on a small synthetic tree that has the same folder layout;
+those numbers are not evidence and are not stored.
 
-* A frozen ImageNet CNN describes objects, not actions. Subtle anomalies with normal
+**Question:** does a normal reference clip from each camera scene improve the anomaly rule, compared with
+the current within-video rule? The design is written down **before** any data is seen:
+
+* Pre-registered design and acceptance criteria: `outputs/shanghaitech_scene_reference_2026-12-19/acceptance_criteria.md`
+  (written 2026-12-19, timestamp in `criteria_written_at.txt`).
+* Design: 13 camera scenes, 5 seeds, 8 normal training clips per scene as the reference; a calibration split
+  (20%) sets the threshold (99th percentile of normal scores); test labels are read only for reporting. Frame
+  stride 4 (`datasets.shanghaitech.frame_stride: 4` in `configs/config.yaml`).
+* Leakage checks are recorded for every run and must all pass.
+* Results will be written to `outputs/shanghaitech_scene_reference_2026-12-19/` (`results.json`, `report.md`). An existing
+  `results.json` is never overwritten.
+* Earlier work on the same question with Ped2 and Avenue is in `experiments/reference_scene/` and
+  `outputs/reference_scene_2026-12-19/`. Its conclusion was **not to change the production rule**.
+
+**To run it (only after the dataset is on disk, see TEAMMATE_SETUP.md, section 7):**
+
+```powershell
+.venv\Scripts\python.exe experiments\shanghaitech_scene_reference\run_shanghaitech_scene.py --help
+.venv\Scripts\python.exe experiments\shanghaitech_scene_reference\run_shanghaitech_scene.py
+```
+
+If the dataset is missing, the script stops with the download instructions, exits with code 1 and writes
+nothing. Feature extraction at stride 4 takes roughly 1.5 to 2 hours on the development laptop (about 16
+frames per second with ResNet-18), so run it once and let the cache do the rest. Use `--root DIR` to point
+at another copy and `--out DIR` to write somewhere else.
+
+## 16. Tests and dataset-dependent checks: what each group needs
+
+| Group | Needs | Without it |
+|---|---|---|
+| Core unit and integration tests | nothing (synthetic or tiny generated data) | run |
+| Video-pipeline tests (`test_app_pipeline_integration.py`) and one Avenue test | the Ped2 checkpoint in `outputs/checkpoints/` | skipped until the checkpoint is trained (TEAMMATE_SETUP.md, section 6) |
+| Ped2 ground-truth test | `datasets/UCSD_Ped2/` | skipped |
+| Live database test | the owner's `app_data/app.db` (not in git) | skipped |
+| S3D activity test | S3D weights in the torch cache | skipped |
+| Pose integration test | `.pose-venv` and the pose model | skipped |
+
+## 17. Limitations
+
+* **Anomaly rule.** Within-video scoring assumes that most of a video is normal. It misses events that fill
+  most of a video (Ped2 is the clearest case). It is not a trained detector of specific behaviours.
+* **Frozen ImageNet features** describe objects and scenes, not actions. Subtle anomalies with normal
   appearance and normal motion speed, such as loitering, are hard to detect.
-* Frame differencing has no direction information, and is sensitive to camera shake and
-  global lighting changes. It assumes a static camera.
-* k-NN distances are absolute, so thresholds do not transfer between scenes. That is the
-  problem Objective 3 addresses, and only for the calibration part.
-* Results from published papers often use per-video score normalisation and different AUC
-  conventions, so numbers here are not directly comparable to them.
-* UCF-Crime training labels are video-level only, so only its normal videos are used for
-  training. Use `max_videos` and `frame_stride` to keep runs manageable.
-* The tIoU threshold and post-processing parameters change event metrics noticeably. Use
-  the tIoU table rather than a single number.
+* **Motion** is frame differencing, with no direction information. It assumes a static camera and is sensitive
+  to camera shake and to global lighting changes. The dashboard warns when the camera seems to move.
+* **Thresholds do not transfer between scenes.** The k-NN distance is absolute, so a threshold from one scene
+  does not fit another. This is the problem Objective 3 and the ShanghaiTech experiment address.
+* **Metrics.** Frame and event F1 depend on the anomalous share of the test set. Compare them with the constant
+  baselines, and use the frame AUC and the tIoU table rather than one number.
+* **Published numbers are not directly comparable.** Papers often normalise scores per video and use other AUC conventions.
+* **Experimental lanes** (activity, posture, people counting, motion pattern) are not validated and are never alerts.
+* **No firearm, fight, argument or fall detection.** The app reports these as not supported.
+* **UCF-Crime** has video-level training labels only, so only its normal videos are used for training.
+* **Hardware.** Everything runs on a CPU. Feature extraction over the full ShanghaiTech training set takes hours.
+
+## 18. Experimental status (summary)
+
+| Item | Status |
+|---|---|
+| Research pipeline, Ped2 evaluation | Run; saved results in `outputs/` |
+| Avenue evaluation (Ped2 model) | Run; saved results in `experiments/app_anomaly/results/` |
+| Dashboard (image and video analysis, history, reports) | Implemented and tested; the main paths were checked by hand |
+| Within-video anomaly rule | Current app default; measured as above; **production defaults unchanged** |
+| Reference-clip rule (Ped2, Avenue) | Investigated; **not adopted** |
+| ShanghaiTech per-scene experiment | **Pre-registered; NOT run on real data** |
+| Activity, posture, people counting, motion pattern | Experimental; not validated |
+| Firearm detection | **Not implemented**; not claimed |
+
+---
+
+## Further documents
+
+* [TEAMMATE_SETUP.md](TEAMMATE_SETUP.md): step-by-step setup for a new developer
+* [EVALUATION_PROTOCOL.md](EVALUATION_PROTOCOL.md): how the evaluation is defined
+* [datasets/README.md](datasets/README.md): dataset sources and layouts
+* [app/README.md](app/README.md): dashboard details, model files, experimental lanes, settings
+* [app/FIREARMS.md](app/FIREARMS.md): what is and is not detected
+* [colab/README.md](colab/README.md): running the research pipeline on Google Colab
+* [experiments/reference_scene/README.md](experiments/reference_scene/README.md): the reference-clip investigation
+* [outputs/RESULTS.md](outputs/RESULTS.md): combined research results
