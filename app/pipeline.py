@@ -11,6 +11,10 @@ EXPERIMENTAL: on every detect sample the per-person upper-body movement is
 measured as well (app/gesture.py). It is reported as a descriptive observation
 only: it is not passed to the decision engine and never creates an alert.
 
+EXPERIMENTAL activity recognition (app/activity.py, pretrained S3D Kinetics-400)
+runs after the anomaly pass and is reported separately. It never feeds the decision
+engine and never creates an alert.
+
 WARNING ONLY: camera movement is measured on the same samples (app/camera.py).
 When the camera moves during much of the video a warning is shown, because the
 anomaly model assumes a fixed camera. It changes no threshold, event, decision
@@ -24,6 +28,8 @@ import math
 import time
 from pathlib import Path
 
+import logging
+
 import cv2
 import numpy as np
 
@@ -32,7 +38,10 @@ from app.decision import decide_image, decide_video, group_object_hits
 from app.detection import ObjectDetector, SimpleTracker, draw_detections, fast_movement_episodes
 from app.camera import CameraMotionMonitor
 from app.gesture import GestureObserver
+from app.people_count import summarise_people
+from app.pose_bridge import analyse_posture
 
+log = logging.getLogger("app.pipeline")
 BROWSER_CODECS = {"avc1", "h264", "H264", "vp80", "VP80", "vp90", "VP90", "av01", "AV01", "vp08", "vp09"}
 
 
@@ -163,10 +172,13 @@ def analyze_video(path: Path, out_dir: Path, cfg: dict, progress=lambda p, msg: 
     cap = cv2.VideoCapture(str(path))
     i = 0
     last_report = 0.0
+    decode_stop = None   # frame index where decoding failed before the container's declared end
     try:
         while i < max_frames:
             ok, frame = cap.read()
             if not ok:
+                if meta["frames"] and i < min(meta["frames"], max_frames):
+                    decode_stop = i
                 break
             if frame.ndim == 2:
                 frame = cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)
@@ -216,6 +228,11 @@ def analyze_video(path: Path, out_dir: Path, cfg: dict, progress=lambda p, msg: 
             writer.release()
     if i == 0:
         raise AnalysisError("No frames could be decoded from the video.")
+    decode_warning = None
+    if decode_stop is not None:
+        decode_warning = (f"Decoding stopped at frame {decode_stop} of about {meta['frames']} declared in the file "
+                          f"(the file may be damaged or truncated). The analysis covers the {decode_stop} frames before it.")
+        log.warning("%s: %s", path.name, decode_warning)
     duration = i / fps
     progress(0.97, "Calibrating anomaly scores and building events")
 
@@ -251,8 +268,11 @@ def analyze_video(path: Path, out_dir: Path, cfg: dict, progress=lambda p, msg: 
                             "summary": f"Gesture observation failed: {exc}"}
     people_series = [[s["t"], s["people"]] for s in det_samples]
     people_max = max((s["people"] for s in det_samples), default=0)
+    # counting: visible per frame (exact for that frame) vs unique estimate (approximate)
+    people_counting = summarise_people(det_samples, tracker.tracks, cfg.get("people"))
     decision = decide_video(duration, v["min_duration_s"], anomaly["events"], fast, obj_iv,
-                            int(det_cfg["concern_min_detections"]), people_max)
+                            int(det_cfg["concern_min_detections"]), people_max,
+                            camera_warning=bool(camera_motion.get("warning")))
 
     # ---- representative frames -------------------------------------------------------
     cap = cv2.VideoCapture(str(path))
@@ -286,19 +306,45 @@ def analyze_video(path: Path, out_dir: Path, cfg: dict, progress=lambda p, msg: 
     finally:
         cap.release()
 
+    # ---- EXPERIMENTAL activity recognition: separate from the anomaly decision -------------
+    activity = {"status": "disabled", "summary": "Activity recognition is disabled in configs/app.yaml."}
+    if cfg.get("activity", {}).get("enabled", False):
+        from app.activity import WeightsUnavailable, analyse_activity
+        progress(0.985, "Recognising activity (experimental)")
+        try:
+            activity = analyse_activity(path, fps, i, cfg["activity"])
+        except WeightsUnavailable as exc:
+            activity = {"status": "unavailable", "summary": str(exc), "windows": [], "segments": []}
+        except Exception as exc:  # noqa: BLE001 - activity must never break the main analysis
+            activity = {"status": "error", "summary": f"Activity recognition failed: {exc}",
+                        "windows": [], "segments": []}
+    from app.activity import combined_reading
+    combined = combined_reading(activity, anomaly["status"], anomaly["events"])
+    # EXPERIMENTAL posture lane (separate pose environment, see app/pose_bridge.py).
+    # Runs after the anomaly decision; its output never reaches decide_video and never alerts.
+    progress(0.99, "Estimating body pose (experimental)")
+    try:
+        posture = analyse_posture(path, det_samples, cfg.get("posture"), out_dir / "pose")
+    except Exception as exc:  # noqa: BLE001 - posture must never break the main analysis
+        posture = {"experimental": True, "validated": False, "status": "error", "people": [],
+                   "summary": f"Posture analysis failed: {exc}"}
+
     result = {
         "kind": "video", "fps": round(fps, 3), "codec": meta["codec"], "width": meta["width"],
         "height": meta["height"], "frames_analysed": i, "duration_s": round(duration, 2),
         "truncated": bool(meta["frames"] and meta["frames"] > max_frames),
+        "decode_warning": decode_warning,
         "preview": preview_name, "thumbnail": thumb,
         "sampling": {"detect_fps": round(fps / det_step, 2), "anomaly_fps": round(fps / an_step, 2),
                      "motion_offset_s": round(mo_off / fps, 3)},
         "people_max": people_max,
         "people_distinct": len([tr for tr in tracks if len(tr.points) >= 3]),
+        "people_counting": people_counting, "posture": posture,
         "people_series": people_series, "objects": [
             {"label": k, "detections": n} for k, n in object_counts.most_common()],
         "fast_movement": fast, "objects_of_concern": obj_iv, "anomaly": anomaly,
         "gesture_activity": gesture_activity, "camera_motion": camera_motion,
+        "activity": activity, "combined": combined,
         "decision": decision, "processing_s": round(time.time() - t0, 1),
     }
     (out_dir / "result.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
