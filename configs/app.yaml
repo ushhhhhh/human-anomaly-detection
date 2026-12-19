@@ -4,10 +4,19 @@
 # ResNet-18 / motion feature pipeline; nothing here changes it.
 # =====================================================================
 
+# Research-only options. Everything here is OFF by default.
+research:
+  # Dataset-folder labels (app/dataset_context.py): an uploaded video whose SHA-256 matches a
+  # row of the local dataset manifest is tagged with that folder. This is a dataset-membership
+  # label, NOT a detection result: it never creates an alert and never implies a firearm was seen.
+  # When enabled, it appears only in a grey research-only note on the video page.
+  dataset_labels: false
+
 server:
   host: 127.0.0.1
   port: 8000
   data_dir: app_data              # uploads, results, SQLite history (git-ignored)
+  # media_dir: app_data/media   # shared store for new video uploads (default: <data_dir>/media)
   max_upload_mb: 500
 
 detector:                         # people + COCO objects (torchvision, BSD-3)
@@ -82,3 +91,40 @@ camera:
   sample_shift_rate: 0.02     # frame diagonals per second; above = camera moving in that sample
   min_moving_share: 0.30      # warning when >= 30 % of measured samples are moving
   min_samples: 6
+
+# EXPERIMENTAL activity recognition (app/activity.py). Pretrained torchvision S3D on
+# Kinetics-400, weights read from the local cache only (never downloaded by the app).
+# Reported separately from the anomaly score; never an alert; not used by the decision engine.
+activity:
+  enabled: true
+  window_s: 3.0               # 16 frames spread over 3 s per window
+  stride_s: 2.0               # one window every 2 s
+  min_confidence: 0.5         # top Kinetics class must reach this to count as a recognised activity
+  min_share: 0.4              # a label must cover at least this share of windows
+  max_seconds: 120            # only this much of a long video is analysed for activity (reported)
+
+# People counting (app/people_count.py). Visible-in-frame counts are exact for each
+# sampled frame; the unique estimate is approximate. Provisional, not validated.
+people:
+  min_track_points: 3         # a track needs this many detector samples
+  min_track_span_s: 1.0       # ...and must last this long
+  edge_margin_s: 1.0          # arriving / leaving is judged this far from the video edges
+  low_score: 0.75             # person detections below this score count as low confidence
+  max_low_score_share: 0.4    # above this, the count is flagged approximate
+  max_brief_share: 0.6        # above this share of brief tracks, flagged approximate
+
+# EXPERIMENTAL sitting / standing / walking rules (app/posture.py). Not validated.
+# Needs the MediaPipe Pose backend, which is not installed in the application yet.
+posture:
+  enabled: true
+  # Separate pose environment (MediaPipe + its OpenCV). Never install it into .venv.
+  # Override with environment variables HAD_POSE_PYTHON and HAD_POSE_MODEL.
+  python: ".pose-venv/Scripts/python.exe"   # relative paths are relative to the project folder
+  model_path: "models/pose/pose_landmarker_lite.task"   # local copy, git-ignored, never committed
+  num_poses: 4
+  worker_timeout_s: 900
+  standing_min_ratio: 1.0     # knee-hip ratio in torso lengths (provisional)
+  sitting_max_ratio: 0.5
+  walk_min_speed: 0.5         # hip speed in torso lengths per second (provisional)
+  window_s: 2.0
+  min_segment_s: 2.0

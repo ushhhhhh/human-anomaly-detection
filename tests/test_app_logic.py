@@ -34,13 +34,22 @@ def test_anomaly_alone_is_unclassified_review():
     assert [a["level"] for a in d["alerts"]] == ["review"]
 
 
-def test_anomaly_plus_fast_movement_is_suspicious_alert_with_separate_scores():
+def test_anomaly_plus_fast_movement_stays_a_review_item_not_an_alert():
+    """Running is a normal activity: fast movement must not escalate an anomaly to an alert."""
     fast = [{"track_id": 1, "start_s": 11.0, "end_s": 13.0, "peak_speed": 3.1}]
     d = decide_video(30, 4, [_anom(10, 12, 6.5)], fast, [], 2, people_max=2)
     ev = d["events"][0]
-    assert d["status"] == "potentially_suspicious" and ev["level"] == "alert"
+    assert d["status"] == "unclassified_anomaly" and ev["level"] == "review"
+    assert d["alert_count"] == 0 and d["review_count"] == 1
     assert ev["anomaly_peak_z"] == 6.5 and ev["speed_peak"] == 3.1     # kept separate
     assert len(d["events"]) == 1                                         # fast episode consumed
+    assert any("running is normal" in e for e in ev["evidence"])
+
+
+def test_object_of_concern_overlapping_an_anomaly_is_an_alert():
+    hits = [{"t": 10.5, "label": "knife", "score": 0.8}, {"t": 11.0, "label": "knife", "score": 0.9}]
+    d = decide_video(30, 4, [_anom(10, 12, 6.5)], [], group_object_hits(hits), 2, people_max=2)
+    assert d["status"] == "potentially_suspicious" and d["alert_count"] == 1
 
 
 def test_object_of_concern_needs_repeated_detections():
@@ -55,6 +64,13 @@ def test_object_of_concern_needs_repeated_detections():
 
 def test_image_decision():
     assert decide_image(3, [])["status"] == "normal"
+    # Image wording changed; the status key, level and the shared video label did not.
+    from app.decision import LABEL, IMAGE_NORMAL_LABEL
+    img = decide_image(3, [])
+    assert img["status_label"] == IMAGE_NORMAL_LABEL == "No supported objects of concern detected"
+    assert img["level"] == "none"
+    assert LABEL["normal"] == "Normal activity"
+    assert decide_image(1, [{"label": "knife", "score": 0.7}])["status_label"] == LABEL["potentially_suspicious"]
     assert decide_image(1, [{"label": "knife", "score": 0.7}])["status"] == "potentially_suspicious"
 
 
