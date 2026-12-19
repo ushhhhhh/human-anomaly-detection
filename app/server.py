@@ -5,12 +5,13 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import html
 import io
-import queue
+import logging
+import os
 import re
 import threading
-import traceback
 import uuid
 from pathlib import Path
 
@@ -19,12 +20,24 @@ from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from app import jobs
+from app.activity import activity_info
+from app import dataset_context, motion_lane
 from app.decision import SUPPORTED
-from app.storage import Store
+from app.storage import Store, StorageBusy
 from src.utils import PROJECT_ROOT, load_config, resolve_path
 
+log = logging.getLogger("app.server")
 CFG = load_config(PROJECT_ROOT / "configs" / "app.yaml")
-STORE = Store(resolve_path(CFG["server"]["data_dir"]))
+GUNS_MANIFEST = resolve_path(load_config(PROJECT_ROOT / "configs" / "video_datasets.yaml")["manifest"])
+DATASET_LABELS = dataset_context.labels_enabled(CFG)   # research-only, off by default (configs/app.yaml)
+# HAD_APP_DATA_DIR points the server at another data folder (used by the integration tests).
+# HAD_DB_MIGRATE=apply lets the server upgrade an older database (with a verified backup first).
+# The default "refuse" never changes an existing database: an older schema stops the start with a message.
+_DATA = os.environ.get("HAD_APP_DATA_DIR") or CFG["server"]["data_dir"]
+_MEDIA = CFG["server"].get("media_dir")
+STORE = Store(resolve_path(_DATA), resolve_path(_MEDIA) if _MEDIA and not os.environ.get("HAD_APP_DATA_DIR") else None,
+              migrate=os.environ.get("HAD_DB_MIGRATE", "refuse"))
 STATIC = Path(__file__).resolve().parent / "static"
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 VIDEO_EXT = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v", ".mpg", ".mpeg", ".wmv"}
@@ -33,7 +46,7 @@ SENSITIVITY = {"high": 3.0, "default": 3.5, "low": 4.5}            # robust z th
 
 app = FastAPI(title="Human Anomaly Detection", docs_url="/api/docs")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
-JOBS: queue.Queue = queue.Queue()
+JOBS = jobs.JobQueue()   # one worker runs the analyses one at a time
 
 
 def _safe_name(name: str) -> str:
@@ -53,18 +66,8 @@ def _video_cfg(options: dict) -> dict:
 def _worker():
     from app.pipeline import analyze_video
     while True:
-        aid, path, options = JOBS.get()
-        try:
-            STORE.update(aid, status="running", message="Starting")
-            res = analyze_video(path, STORE.result_dir(aid), _video_cfg(options),
-                                lambda p, msg: STORE.update(aid, progress=round(p, 3), message=msg))
-            res["options"] = options
-            STORE.finish(aid, res)
-        except Exception as exc:  # noqa: BLE001 - report every failure to the user
-            traceback.print_exc()
-            STORE.update(aid, status="failed", error=str(exc), message="Failed")
-        finally:
-            JOBS.task_done()
+        aid, (path, options) = JOBS.get()
+        jobs.run_job(STORE, JOBS, aid, path, options, analyze_video, _video_cfg)
 
 
 threading.Thread(target=_worker, daemon=True, name="video-worker").start()
@@ -85,6 +88,41 @@ async def _save_upload(file: UploadFile, dest: Path) -> int:
         dest.unlink(missing_ok=True)
         raise HTTPException(400, "The uploaded file is empty")
     return size
+
+
+async def _stage_upload(file: UploadFile, dest: Path) -> tuple[int, str]:
+    """Stream an upload to a staging file while hashing it. Returns (size, sha256).
+
+    The staged file is removed on any failure, including a client that disconnects mid-upload,
+    so an interrupted upload leaves nothing behind.
+    """
+    limit = int(CFG["server"]["max_upload_mb"]) * 1024 * 1024
+    h = hashlib.sha256()
+    size = 0
+    done = False
+    try:
+        with open(dest, "wb") as fh:
+            while chunk := await file.read(1 << 20):
+                size += len(chunk)
+                if size > limit:
+                    raise HTTPException(413, f"File larger than {CFG['server']['max_upload_mb']} MB")
+                h.update(chunk)
+                fh.write(chunk)
+        if size == 0:
+            raise HTTPException(400, "The uploaded file is empty")
+        done = True
+        return size, h.hexdigest()
+    finally:
+        if not done:
+            dest.unlink(missing_ok=True)
+
+
+def _video_file(a: dict) -> Path | None:
+    """The video of a video analysis: the shared file for new analyses, the analysis folder's copy
+    for earlier ones (unchanged)."""
+    if a.get("media_sha256"):
+        return STORE.blob_for(a["id"])
+    return STORE.result_dir(a["id"]) / Path(a["filename"]).name
 
 
 # ---------------------------------------------------------------- pages
@@ -111,11 +149,18 @@ async def analyze_image_ep(file: UploadFile = File(...)):
         STORE.update(aid, status="running")
         res = await run_in_threadpool(analyze_image, path, d, CFG)
         res["original"] = path.name
-    except AnalysisError as exc:
-        STORE.update(aid, status="failed", error=str(exc))
+        STORE.finish(aid, res)
+    except AnalysisError as exc:           # the file is not a usable image: a known, user-facing failure
+        STORE.update(aid, status="failed", error=str(exc), message="Failed")
         raise HTTPException(422, str(exc))
-    STORE.finish(aid, res)
-    return {"id": aid, **STORE.get(aid), "result": res}
+    except Exception as exc:  # noqa: BLE001 - every other failure must still end in a visible final status
+        log.exception("Image analysis %s failed unexpectedly", aid)
+        msg = f"Unexpected error while analysing the image ({type(exc).__name__}: {exc})"
+        STORE.update(aid, status="failed", error=msg, message="Failed")
+        raise HTTPException(500, msg)
+    row = STORE.get(aid)
+    row.pop("media_sha256", None)
+    return {"id": aid, **row, "result": res}
 
 
 @app.post("/api/analyze/video")
@@ -125,28 +170,35 @@ async def analyze_video_ep(file: UploadFile = File(...), speed: str = Form("bala
     if Path(name).suffix.lower() not in VIDEO_EXT:
         raise HTTPException(415, "Unsupported video type. Use MP4, AVI, MOV, MKV, WebM or MPEG.")
     aid = uuid.uuid4().hex[:12]
-    d = STORE.result_dir(aid)
-    d.mkdir(parents=True, exist_ok=True)
-    path = d / name
-    await _save_upload(file, path)
+    staged = STORE.tmp_dir / f"{aid}.part{Path(name).suffix.lower()}"
+    size, sha = await _stage_upload(file, staged)
     from app.pipeline import AnalysisError, probe_video
     try:
-        meta = probe_video(path)
+        meta = probe_video(staged)
     except AnalysisError as exc:
-        import shutil
-        shutil.rmtree(d, ignore_errors=True)
+        staged.unlink(missing_ok=True)
         raise HTTPException(422, str(exc))
+    except BaseException:
+        staged.unlink(missing_ok=True)
+        raise
     options = {"speed": speed if speed in SPEED else "balanced",
                "sensitivity": sensitivity if sensitivity in SENSITIVITY else "default"}
-    STORE.create(aid, "video", name, options)
+    try:
+        blob = STORE.commit_video(aid, name, options, staged, sha, Path(name).suffix.lower(), size)
+    except BaseException:
+        staged.unlink(missing_ok=True)
+        raise
     STORE.update(aid, message=f"Queued ({JOBS.qsize()} ahead)")
-    JOBS.put((aid, path, options))
+    JOBS.put(aid, (blob, options))
     return {"id": aid, "status": "queued", "video": meta}
 
 
 @app.get("/api/analyses")
 def list_analyses(limit: int = 100):
-    return STORE.list(limit)
+    rows = STORE.list(limit)
+    for r in rows:
+        r.pop("media_sha256", None)
+    return rows
 
 
 @app.get("/api/analyses/{aid}")
@@ -157,7 +209,24 @@ def get_analysis(aid: str):
     if a["status"] == "done":
         a["result"] = STORE.result(aid)
         a["alerts"] = STORE.alerts(aid)
+    if a["kind"] == "video" and a["status"] == "done" and DATASET_LABELS:
+        # research-only dataset label (see app/dataset_context.py); not a detection result
+        a["dataset_context"] = dataset_context.for_analysis(STORE.result_dir(aid), a["filename"], GUNS_MANIFEST,
+                                                            a.get("media_sha256"))
+    a.pop("media_sha256", None)
+    a.update(jobs.live_fields(JOBS, a))   # queue position / time left: live values, not stored
     return a
+
+
+@app.post("/api/analyses/{aid}/cancel", status_code=202)
+def cancel_analysis(aid: str):
+    try:
+        outcome = jobs.request_cancel_job(STORE, JOBS, aid)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc))
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    return {"id": aid, "status": outcome}
 
 
 @app.delete("/api/analyses/{aid}")
@@ -167,8 +236,41 @@ def delete_analysis(aid: str):
         raise HTTPException(404, "Analysis not found")
     if a["status"] in ("queued", "running"):
         raise HTTPException(409, "Analysis is still running")
-    STORE.delete(aid)
+    try:
+        STORE.delete(aid)
+    except StorageBusy as exc:
+        raise HTTPException(409, str(exc))
     return {"deleted": aid}
+
+
+# ---------------------------------------------------------------- experimental motion-pattern check
+# Runs only when requested. Its output is kept in motion.json and never touches result.json,
+# alerts, statistics or the report.
+@app.get("/api/analyses/{aid}/motion")
+def motion_status(aid: str):
+    if not STORE.get(aid):
+        raise HTTPException(404, "Analysis not found")
+    return motion_lane.status(aid, STORE.result_dir(aid))
+
+
+@app.post("/api/analyses/{aid}/motion", status_code=202)
+def motion_start(aid: str):
+    a = STORE.get(aid)
+    if not a:
+        raise HTTPException(404, "Analysis not found")
+    if a["kind"] != "video":
+        raise HTTPException(400, "The motion-pattern check applies to uploaded videos only.")
+    if a["status"] != "done":
+        raise HTTPException(409, "Wait until the analysis has finished.")
+    d = STORE.result_dir(aid)
+    video = _video_file(a)
+    if video is None or not video.is_file():
+        raise HTTPException(404, "Video file not found for this analysis.")
+    try:
+        motion_lane.start(aid, video, d)
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc))
+    return motion_lane.status(aid, d)
 
 
 @app.get("/media/{aid}/{path:path}")
@@ -177,9 +279,13 @@ def media(aid: str, path: str):
         raise HTTPException(404)
     base = STORE.result_dir(aid).resolve()
     f = (base / path).resolve()
-    if base not in f.parents or not f.is_file():
-        raise HTTPException(404)
-    return FileResponse(f)
+    if base in f.parents and f.is_file():
+        return FileResponse(f)
+    # shared video file, requested under its stored name (for example the browser preview of an upload)
+    blob = STORE.blob_for(aid)
+    if blob is not None and blob.name == path and blob.is_file():
+        return FileResponse(blob)
+    raise HTTPException(404)
 
 
 # ---------------------------------------------------------------- dashboard / alerts
@@ -188,9 +294,27 @@ def stats():
     return {**STORE.stats(), "queue": JOBS.qsize()}
 
 
+def _dataset_category(aid: str) -> str | None:
+    """Dataset category of a video analysis (SHA-256 manifest match). A label, not a detection.
+    Returns nothing unless the research-only switch is on."""
+    if not DATASET_LABELS:
+        return None
+    a = STORE.get(aid)
+    if not a or a["kind"] != "video" or a["status"] != "done":
+        return None
+    ctx = dataset_context.for_analysis(STORE.result_dir(aid), a["filename"], GUNS_MANIFEST, a.get("media_sha256"))
+    return (ctx or {}).get("category")
+
+
 @app.get("/api/alerts")
 def alerts():
-    return STORE.alerts()
+    rows = STORE.alerts()
+    cats: dict = {}
+    for r in rows:
+        if r["analysis_id"] not in cats:
+            cats[r["analysis_id"]] = _dataset_category(r["analysis_id"])
+        r["dataset_category"] = cats[r["analysis_id"]]
+    return rows
 
 
 class Review(BaseModel):
@@ -222,6 +346,7 @@ def models():
                         "limitations": "no re-identification; distinct-person counts are approximate"},
             "decision": {"name": "Rule-based evidence fusion (app/decision.py)",
                          "rule": "alerts need agreeing evidence; context-dependent cues alone are review/info"},
+            "activity": activity_info(CFG["activity"]),
             "capabilities": SUPPORTED, "settings": {
                 "speed_presets_detect_fps": SPEED, "sensitivity_presets_z": SENSITIVITY,
                 "anomaly_fps": CFG["video"]["anomaly_fps"], "max_duration_s": CFG["video"]["max_duration_s"]}}
@@ -258,6 +383,22 @@ def report_csv(aid: str):
             w.writerow([])
             w.writerow(["camera_check", c.get("status"), c.get("summary", c.get("message", "")),
                         "warning" if c.get("warning") else "no warning", c.get("message", "") if c.get("warning") else ""])
+        pc = res.get("people_counting")
+        if pc:
+            w.writerow([])
+            w.writerow(["people_counting", pc.get("status"), "visible_max", pc.get("visible_max"),
+                        "visible_median", pc.get("visible_median"), "unique_estimate_APPROX", pc.get("unique_estimate"),
+                        "approximate", pc.get("approximate"), " | ".join(pc.get("approximate_reasons", []))])
+            w.writerow(["people_counting_rule", pc.get("rule", ""), pc.get("not_validated", "")])
+        po = res.get("posture")
+        if po:
+            w.writerow([])
+            w.writerow(["EXPERIMENTAL sitting/standing/walking (not validated)", po.get("status"), po.get("summary", "")])
+            w.writerow(["track_id", "label", "start", "end", "start_s", "end_s"])
+            for p in po.get("people", []):
+                for s in p["segments"]:
+                    w.writerow([p["track_id"], s["label"], _fmt_t(s["start_s"]), _fmt_t(s["end_s"]),
+                                s["start_s"], s["end_s"]])
         g = res.get("gesture_activity")
         if g:
             w.writerow([])
@@ -309,8 +450,12 @@ def report_page(aid: str):
                      f"<td>{ev.get('speed_peak', '-')}</td><td>{'<br>'.join(e(x) for x in ev['evidence'])}</td>"
                      f"<td class=pic>{pic}</td></tr>")
         facts = (f"Duration {res['duration_s']} s at {res['fps']} fps; detector {res['sampling']['detect_fps']} fps, "
-                 f"anomaly model {res['sampling']['anomaly_fps']} fps. Max people in one frame: {res['people_max']}; "
-                 f"tracked people (approx.): {res['people_distinct']}. Processing time {res['processing_s']} s.")
+                 f"anomaly model {res['sampling']['anomaly_fps']} fps. Max people visible in one sampled frame: "
+                 f"{res['people_max']} (exact for each frame); unique people (approximate estimate): "
+                 f"{(res.get('people_counting') or {}).get('unique_estimate', res['people_distinct'])}. "
+                 f"Processing time {res['processing_s']} s.")
+        po = res.get("posture") or {}
+        facts += f" Sitting / standing / walking (experimental): {e(po.get('summary', 'not run'))}" 
     else:
         img = f'<img class="main" src="/media/{aid}/{e(res["annotated"])}">'
         facts = (f"{res['people_count']} people; objects: "
