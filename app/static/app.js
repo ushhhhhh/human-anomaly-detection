@@ -116,6 +116,7 @@ function renderOverview(s, list, alerts, animate = true) {
       <div class="card${fx}"><div class="card-h">Result mix <span class="note">${done.length} completed</span></div><div class="pad">${resultMix(done)}</div></div>
       <div class="card${fx}"><div class="card-h">Alert status <span class="note">${(alerts || []).length} alert${(alerts || []).length === 1 ? "" : "s"}</span></div><div class="pad">${alertMix(alerts || [])}</div></div>
     </div>
+    ${humanReviewCard(alerts, fx)}
     <div class="card${fx}" style="margin-top:16px"><div class="card-h">Analyses per day <span class="note">last 14 days${running ? ` · ${running} running or queued` : ""}</span></div><div class="pad">${dayBars(list)}</div></div>
     <div class="card${fx}" style="margin-top:16px"><div class="card-h" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Recent activity</span><a class="btn sm" href="#/reports">All analyses</a></div><div id="recent">${historyTable(list.slice(0, 12), alerts)}</div></div>`;
 }
@@ -195,23 +196,22 @@ document.addEventListener("click", e => {
   e.preventDefault(); e.stopPropagation();
   deleteAnalysis(b.dataset.del, b.dataset.name);
 });
-// Review status comes from /api/alerts (alerts carry analysis_id and review_status).
+// The human decision comes from /api/alerts (alerts carry analysis_id and human_review).
 function reviewCell(a, alerts) {
   if (a.status !== "done" || !alerts) return `<span class="note">–</span>`;
   const mine = alerts.filter(x => x.analysis_id === a.id);
   if (!mine.length) return `<span class="note">No flagged events</span>`;
-  const open = mine.filter(x => x.review_status === "new").length;
-  return open ? `${open} not reviewed` : `<span class="note">All ${mine.length} reviewed</span>`;
+  return reviewHistoryCell(mine);
 }
 function historyTable(list, alerts) {
   if (!list.length) return `<div class="empty">No analyses yet. Upload an image or a video to start.</div>`;
-  return `<table class="t stack-m"><thead><tr><th></th><th>File</th><th>Type</th><th>Decision</th><th>Review</th><th>People</th><th>Events</th><th>Analysed</th><th></th></tr></thead><tbody>
+  return `<table class="t stack-m"><thead><tr><th></th><th>File</th><th>Type</th><th>AI result</th><th>Human review</th><th>People</th><th>Events</th><th>Analysed</th><th></th></tr></thead><tbody>
   ${list.map(a => {
     const thumb = a.status === "done" ? (a.kind === "image" ? `/media/${a.id}/annotated.jpg` : `/media/${a.id}/frames/thumbnail.jpg`) : "";
     const res = a.status === "done" ? decisionBadge(a) :badge(a.status, a.status === "running" ? `running ${Math.round((a.progress || 0) * 100)}%` : a.status);
     return `<tr class="click" onclick="location.hash='#/${a.kind}/${a.id}'">
       <td class="stack-skip">${thumb ? `<img class="thumb" src="${thumb}" alt="" loading="lazy">` : `<div class="thumb"></div>`}</td>
-      <td class="stack-title">${esc(a.filename)}</td><td data-label="Type">${a.kind}</td><td data-label="Decision">${res}</td><td data-label="Review">${reviewCell(a, alerts)}</td>
+      <td class="stack-title">${esc(a.filename)}</td><td data-label="Type">${a.kind}</td><td data-label="AI result">${res}</td><td data-label="Human review">${reviewCell(a, alerts)}</td>
       <td class="num" data-label="People">${a.people ?? "–"}</td><td class="num" data-label="Events">${a.events ?? "–"}</td><td class="num" data-label="Analysed">${fmtDate(a.created)}</td>
       <td class="stack-open"><a class="btn sm" href="#/${a.kind}/${a.id}" onclick="event.stopPropagation()">Open</a></td></tr>`;
   }).join("")}</tbody></table>`;
@@ -247,7 +247,7 @@ async function imagePage(id) {
       refreshBadges();
       if (v !== visit) { toast(`${r.filename}: analysis finished. Open it from Reports.`); return; }
       history.replaceState(null, "", `#/image/${r.id}`);
-      renderImage(r.id, r.result, r.filename);
+      renderImage(r.id, r.result, r.filename, r.alerts);
     } catch (e) {
       if (v === visit) $("#out").innerHTML = "";
       toast(e.message, true);
@@ -256,11 +256,11 @@ async function imagePage(id) {
   if (id) {
     try {
       const a = await api(`/api/analyses/${id}`);
-      if (opened === visit && a.result) renderImage(id, a.result, a.filename);
+      if (opened === visit && a.result) renderImage(id, a.result, a.filename, a.alerts);
     } catch (e) { if (opened === visit) toast(e.message, true); }
   }
 }
-function renderImage(id, r, filename) {
+function renderImage(id, r, filename, alerts) {
   const d = r.decision;
   const ref = r.anomaly.reference || {};
   $("#out").innerHTML = `<div class="grid cols-main fade">
@@ -272,7 +272,7 @@ function renderImage(id, r, filename) {
     <div class="grid">
       <div class="card pad"><div class="status-big"><span class="dot" style="background:${COLORS[d.status]}"></span>${esc(d.status_label)}</div>
         <p class="note" style="margin:0">${esc(d.reason)}</p>
-        <p class="note" style="margin:10px 0 0">The system only detects objects from its supported classes. Undetected or unrecognised objects may still be present.</p></div>
+        <p class="note" style="margin:10px 0 0">The system only detects objects from its supported classes. Undetected or unrecognised objects may still be present.</p>${(alerts || []).map(reviewControl).join("")}</div>
       <div class="card"><h2>Objects</h2><div class="pad">${r.objects.length ? `<ul class="list">${r.objects.map(o =>
         `<li><span>${esc(o.label)}</span><span class="num note">${o.count} · max ${o.max_score.toFixed(2)}</span></li>`).join("")}</ul>` :
         `<span class="note">No objects other than people above the confidence threshold.</span>`}</div></div>
@@ -408,7 +408,7 @@ function renderVideo(id, a) {
           <div><b class="num">${d.alert_count ?? d.alerts.length}</b><span>alerts to check</span></div>
           <div><b class="num">${d.review_count ?? (d.events.length - (d.alert_count ?? d.alerts.length))}</b><span>potential anomalies to review · ${d.events.length} events</span></div></div></div>
       <div><div class="card-h ev-head"><span>Events — click to jump to the moment in the video</span>${d.events.length > 1 ? `<span class="ev-nav"><button class="btn sm" id="ev-prev" aria-label="Previous event">‹ Previous</button><span class="note num" id="ev-pos">–</span><button class="btn sm" id="ev-next" aria-label="Next event">Next ›</button></span>` : ""}</div>
-        <div class="events" id="events">${d.events.length ? d.events.map(eventCard(id)).join("") :
+        <div class="events" id="events">${d.events.length ? d.events.map(eventCard(id, a.alerts)).join("") :
           `<div class="card empty">No unusual segments, fast movement or objects of concern were found.</div>`}</div></div>
     </div>
     <div class="grid">
@@ -600,7 +600,7 @@ function statusText(d) {
     potentially_suspicious: "Independent kinds of evidence agree in time, or an object of concern was seen repeatedly. Review the alerts.",
   }[d.status] || "";
 }
-const eventCard = (id) => e => `<div class="ev" data-t="${Math.max(0, e.start_s - 1)}">
+const eventCard = (id, alerts) => e => `<div class="ev" data-t="${Math.max(0, e.start_s - 1)}">
   ${e.frame_image ? `<img src="/media/${id}/${esc(e.frame_image)}" alt="frame at ${fmtT(e.frame_time_s)}" loading="lazy">` : `<div></div>`}
   <div><h3>${esc(e.title)}</h3><div class="meta">${badge(e.category, LABELS[e.category] ?? e.category)} ${badge(e.level, e.level)}
     <span class="mono">${fmtT(e.start_s)} – ${fmtT(e.end_s)}</span>
@@ -609,7 +609,8 @@ const eventCard = (id) => e => `<div class="ev" data-t="${Math.max(0, e.start_s 
     ${e.detector_confidence != null ? `<span>detector ${(+e.detector_confidence).toFixed(2)}</span>` : ""}
     ${e.speed_peak != null ? `<span>${e.speed_peak} body-heights/s</span>` : ""}
     ${e.people_in_frame != null ? `<span>${e.people_in_frame} people</span>` : ""}</div>
-    <ul>${e.evidence.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`;
+    <ul>${e.evidence.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    ${(alerts || []).filter(x => x.event_id === e.id).map(reviewControl).join("")}</div></div>`;
 // Research-only dataset note. The server sends dataset_context only when research.dataset_labels is on
 // (configs/app.yaml, off by default). A dataset-folder match is a label, never a detection and never an alert.
 function researchDatasetNote(dc) {
@@ -737,8 +738,8 @@ async function alertsPage() {
           ${a.detector_confidence != null ? `<span>Detector confidence <b>${(+a.detector_confidence).toFixed(2)}</b></span>` : ""}
           ${a.speed_peak != null ? `<span>Speed <b>${a.speed_peak}</b> body-heights/s</span>` : ""}</div>
         <ul class="note" style="margin:6px 0 0;padding-left:16px">${a.evidence.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
-      <div><label class="note">Review status</label><br><select data-id="${a.id}">
-        ${["new", "confirmed", "dismissed", "escalated"].map(s => `<option ${s === a.review_status ? "selected" : ""}>${s}</option>`).join("")}</select>
+      <div>${reviewControl(a)}<label class="note">Alert status<br><select data-id="${a.id}">
+        ${["new", "confirmed", "dismissed", "escalated"].map(s => `<option ${s === a.review_status ? "selected" : ""}>${s}</option>`).join("")}</select></label>
         <div class="note" style="margin-top:8px">${fmtDate(a.created)}</div></div></div>`;
   }).join("") : `<div class="empty">No ${alertFilter === "all" ? "" : alertFilter + " "}alerts.</div>`;
   document.querySelectorAll("select[data-id]").forEach(s => { let saved = s.value; s.onchange = async () => {
@@ -759,8 +760,11 @@ async function reportsPage() {
   view.innerHTML = `<div class="head"><div><h1>Reports</h1><p>CSV exports and printable reports (use Print → Save as PDF)</p></div>
     <a class="btn" href="/api/reports/history.csv">Download full history (CSV)</a></div>
     <div class="card fade" id="rlist"><div class="pad note"><span class="spin"></span>&nbsp; Loading analyses…</div></div>`;
-  let list;
-  try { list = (await api("/api/analyses?limit=1000")).filter(a => a.status === "done"); }
+  let list, alerts;
+  try {
+    [list, alerts] = await Promise.all([api("/api/analyses?limit=1000"), api("/api/alerts").catch(() => null)]);
+    list = list.filter(a => a.status === "done");
+  }
   catch (e) { if (v === visit) $("#rlist").innerHTML = errorCard("Reports could not be loaded", e.message, "#/reports"); return; }
   if (v !== visit) return;
   if (!list.length) { $("#rlist").innerHTML = `<div class="empty">No completed analyses yet.</div>`; return; }
@@ -776,12 +780,12 @@ async function reportsPage() {
   $("#rk").value = reportState.kind; $("#rr").value = reportState.result; $("#rs").value = reportState.sort;
   const apply = () => {
     reportState = { q: $("#rq").value.trim().toLowerCase(), kind: $("#rk").value, result: $("#rr").value, sort: $("#rs").value };
-    renderReportTable(list);
+    renderReportTable(list, alerts);
   };
   $("#rq").oninput = apply; $("#rk").onchange = apply; $("#rr").onchange = apply; $("#rs").onchange = apply;
-  renderReportTable(list);
+  renderReportTable(list, alerts);
 }
-function renderReportTable(all) {
+function renderReportTable(all, alerts) {
   const f = reportState;
   const rows = all.filter(a => (f.kind === "all" || a.kind === f.kind) && (f.result === "all" || a.decision === f.result)
     && (!f.q || String(a.filename).toLowerCase().includes(f.q)));
@@ -789,8 +793,8 @@ function renderReportTable(all) {
   rows.sort((a, b) => f.sort === "name" ? String(a.filename).localeCompare(String(b.filename))
     : f.sort === "oldest" ? when(a).localeCompare(when(b)) : when(b).localeCompare(when(a)));
   $("#rcount").textContent = `${rows.length} of ${all.length}`;
-  $("#rtable").innerHTML = rows.length ? `<table class="t stack-m"><thead><tr><th>File</th><th>Type</th><th>Result</th><th>Events</th><th>Analysed</th><th></th></tr></thead><tbody>
-    ${rows.map(a => `<tr><td class="stack-title"><a href="#/${a.kind}/${a.id}">${esc(a.filename)}</a></td><td data-label="Type">${a.kind}</td><td data-label="Result">${a.status === "done" ? decisionBadge(a) : badge(a.status, a.status)}</td>
+  $("#rtable").innerHTML = rows.length ? `<table class="t stack-m"><thead><tr><th>File</th><th>Type</th><th>AI result</th><th>Human review</th><th>Events</th><th>Analysed</th><th></th></tr></thead><tbody>
+    ${rows.map(a => `<tr><td class="stack-title"><a href="#/${a.kind}/${a.id}">${esc(a.filename)}</a></td><td data-label="Type">${a.kind}</td><td data-label="AI result">${a.status === "done" ? decisionBadge(a) : badge(a.status, a.status)}</td><td data-label="Human review">${reviewCell(a, alerts)}</td>
       <td class="num" data-label="Events">${a.events ?? 0}</td><td class="num" data-label="Analysed">${fmtDate(a.finished || a.created)}</td>
       <td class="stack-open"><span class="row-actions"><a class="btn sm" href="/api/analyses/${a.id}/report.csv">CSV</a> <a class="btn sm" href="/reports/${a.id}" target="_blank">Report</a> <button class="btn sm danger" data-del="${esc(a.id)}" data-name="${esc(a.filename)}">Delete</button></span></td></tr>`).join("")}
     </tbody></table>` : `<div class="empty">No analyses match these filters.</div>`;

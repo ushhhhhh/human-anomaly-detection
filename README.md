@@ -223,6 +223,20 @@ Read the result as a **prompt for review**, not a verdict. The anomaly rule comp
 with the rest of that video, so an unusual event that fills most of the video is not found by it. See the
 limitations in [app/README.md](app/README.md).
 
+### Human review
+
+Every flagged item (potential anomaly or object of concern) has a **Review** button on the overview, the alerts page,
+the result page and the history. It opens the evidence frame with the AI label, time and reason, and records a human
+decision with an optional explanation.
+
+* Reviews are stored in `app_data/reviews.db`, separate from the AI results in `app.db`. They never change a detection
+  and are not used for training. Include this file when you back up `app_data`.
+* *Correct* and *Unusual activity* count as **Confirmed**; *Incorrect* and *Normal activity* as **Incorrect Detection**;
+  *Uncertain* and *Other* as **Uncertain**.
+* Reviewing an item again keeps the earlier reviews; the newest one is the current decision.
+* Submitting a review also sets the alert status (confirmed, dismissed or escalated). Changing the alert status by hand
+  does not create a review.
+
 ## 12. Tests
 
 ```powershell

@@ -309,3 +309,63 @@ select:hover { border-color: #465162; }
   .alert-row img { width: 100%; height: auto; max-height: 180px; }
   .card:has(table.cap) table.t { min-width: 0; }   /* Models & limits: explanations wrap instead of scrolling */
 }
+
+/* ---------- human review ---------- */
+.b.hr-pending { color: var(--warn); border-color: rgba(233,173,75,.35); }
+.b.hr-confirmed { color: var(--ok); border-color: rgba(70,189,140,.35); }
+.b.hr-incorrect { color: var(--risk); border-color: rgba(242,107,91,.4); }
+.b.hr-uncertain { color: var(--info); border-color: rgba(91,191,208,.35); }
+.b.hr-unavailable { color: var(--grey); border-color: var(--line-2); }
+.hr-control { margin: 10px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hr-control > .note { flex-basis: 100%; }
+.hr-quote { border-left: 2px solid var(--line-2); padding-left: 8px; margin-top: 4px; overflow-wrap: anywhere; white-space: pre-line; }
+.hr-cell { display: grid; gap: 6px; justify-items: start; }
+.hr-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.hr-stats div { padding: 14px 16px; border-right: 1px solid var(--line); }
+.hr-stats div:last-child { border-right: 0; }
+.hr-stats b { display: block; font-size: 22px; }
+.hr-stats span { color: var(--muted); font-size: 12.5px; }
+.hr-next { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hr-dialog { width: min(980px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; overflow: auto;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--r); }
+.hr-dialog::backdrop { background: rgba(5, 7, 10, .72); }
+.hr-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.hr-head h2 { margin: 0; font-size: 16px; }
+.hr-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.hr-body > div { padding: 16px; }
+.hr-body h3 { margin: 0 0 10px; font-size: 14px; }
+.hr-evidence { border-right: 1px solid var(--line); }
+.hr-evidence img { display: block; width: 100%; max-height: 340px; object-fit: contain; background: #05080b; border-radius: 8px; }
+.hr-missing { display: grid; gap: 4px; padding: 28px 16px; text-align: center; border: 1px dashed var(--line-2);
+  border-radius: 8px; color: var(--muted); }
+.hr-ai { margin-top: 16px; }
+.hr-ai .btn { margin-top: 12px; }
+.hr-prev { font-size: 13px; padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--line-2); border-radius: 8px;
+  overflow-wrap: anywhere; }
+.hr-body fieldset { border: 0; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
+.hr-opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line-2);
+  border-radius: 8px; cursor: pointer; }
+.hr-opt:hover { border-color: #465162; }
+.hr-opt:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.hr-opt:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hr-opt input { margin: 4px 0 0; accent-color: var(--accent); }
+.hr-opt b, .hr-opt small { display: block; }
+.hr-opt b { font-weight: 500; }
+.hr-opt small { color: var(--muted); }
+.hr-text { display: block; margin-bottom: 6px; font-weight: 500; }
+.hr-body textarea { width: 100%; resize: vertical; font: inherit; color: inherit; background: var(--surface-2);
+  border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; }
+.hr-body textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hr-err { color: var(--risk); font-size: 13px; min-height: 20px; margin: 6px 0; }
+.hr-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 900px) { table .hr-cell { justify-items: end; } }
+@media (max-width: 760px) {
+  .hr-dialog { width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .hr-body { grid-template-columns: minmax(0, 1fr); }
+  .hr-evidence { border-right: 0; border-bottom: 1px solid var(--line); }
+  .hr-evidence img { max-height: 240px; }
+  .hr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hr-stats div { border-bottom: 1px solid var(--line); }
+  .hr-actions .btn { flex: 1; justify-content: center; padding: 10px 12px; }
+}

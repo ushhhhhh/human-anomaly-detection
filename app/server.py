@@ -11,6 +11,7 @@ import io
 import logging
 import os
 import re
+import sqlite3
 import threading
 import uuid
 from pathlib import Path
@@ -22,7 +23,7 @@ from pydantic import BaseModel
 
 from app import jobs
 from app.activity import activity_info
-from app import dataset_context, motion_lane
+from app import dataset_context, motion_lane, reviews
 from app.decision import SUPPORTED
 from app.storage import Store, StorageBusy
 from src.utils import PROJECT_ROOT, load_config, resolve_path
@@ -38,6 +39,7 @@ _DATA = os.environ.get("HAD_APP_DATA_DIR") or CFG["server"]["data_dir"]
 _MEDIA = CFG["server"].get("media_dir")
 STORE = Store(resolve_path(_DATA), resolve_path(_MEDIA) if _MEDIA and not os.environ.get("HAD_APP_DATA_DIR") else None,
               migrate=os.environ.get("HAD_DB_MIGRATE", "refuse"))
+REVIEWS = reviews.ReviewStore(STORE.dir / "reviews.db")   # human decisions, separate from the AI results
 STATIC = Path(__file__).resolve().parent / "static"
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 VIDEO_EXT = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v", ".mpg", ".mpeg", ".wmv"}
@@ -180,7 +182,7 @@ async def analyze_image_ep(file: UploadFile = File(...)):
         raise HTTPException(500, msg)
     row = STORE.get(aid)
     row.pop("media_sha256", None)
-    return {"id": aid, **row, "result": res}
+    return {"id": aid, **row, "result": res, "alerts": _with_reviews(STORE.alerts(aid))}
 
 
 @app.post("/api/analyze/video")
@@ -229,7 +231,7 @@ def get_analysis(aid: str):
         raise HTTPException(404, "Analysis not found")
     if a["status"] == "done":
         a["result"] = STORE.result(aid)
-        a["alerts"] = STORE.alerts(aid)
+        a["alerts"] = _with_reviews(STORE.alerts(aid))
     if a["kind"] == "video" and a["status"] == "done" and DATASET_LABELS:
         # research-only dataset label (see app/dataset_context.py); not a detection result
         a["dataset_context"] = dataset_context.for_analysis(STORE.result_dir(aid), a["filename"], GUNS_MANIFEST,
@@ -261,6 +263,10 @@ def delete_analysis(aid: str):
         STORE.delete(aid)
     except StorageBusy as exc:
         raise HTTPException(409, str(exc))
+    try:
+        REVIEWS.delete_analysis(aid)
+    except sqlite3.Error:                   # the analysis is gone, so these rows are never shown or counted
+        log.exception("Could not remove the human reviews of analysis %s", aid)
     return {"deleted": aid}
 
 
@@ -327,9 +333,19 @@ def _dataset_category(aid: str) -> str | None:
     return (ctx or {}).get("category")
 
 
+def _with_reviews(rows: list[dict]) -> list[dict]:
+    """Add the human review to alert rows. Alerts still load if the review file cannot be read."""
+    try:
+        latest = REVIEWS.latest()
+    except sqlite3.Error:
+        log.exception("Human reviews could not be read")
+        latest = None
+    return reviews.attach(rows, latest)
+
+
 @app.get("/api/alerts")
 def alerts():
-    rows = STORE.alerts()
+    rows = _with_reviews(STORE.alerts())
     cats: dict = {}
     for r in rows:
         if r["analysis_id"] not in cats:
@@ -352,6 +368,80 @@ def review(alert_id: int, body: Review):
     if not ok:
         raise HTTPException(404, "Alert not found")
     return {"id": alert_id, "review_status": body.status}
+
+
+# ---------------------------------------------------------------- human review of flagged items
+class HumanReview(BaseModel):
+    decision: str = ""
+    observation: str = ""
+    submission_id: str = ""
+    previous_id: int | None = None
+
+
+def _alert(alert_id: int) -> dict:
+    a = next((x for x in STORE.alerts() if x["id"] == alert_id), None)
+    if a is None:
+        raise HTTPException(404, "This flagged item no longer exists.")
+    return a
+
+
+def _evidence_file(a: dict) -> bool:
+    return bool(a["frame_image"]) and (STORE.result_dir(a["analysis_id"]) / a["frame_image"]).is_file()
+
+
+@app.get("/api/human-reviews/stats")
+def human_review_stats():
+    rows = _with_reviews(STORE.alerts())
+    if any(r["human_status"] == "unavailable" for r in rows):
+        raise HTTPException(503, "Human reviews could not be read.")
+    return reviews.summarize(rows)
+
+
+@app.get("/api/alerts/{alert_id}/human-review")
+def human_review_item(alert_id: int):
+    """Everything the review panel shows. Values the AI did not produce are null, never filled in."""
+    a = _alert(alert_id)
+    try:
+        history = REVIEWS.history(a["analysis_id"], a["event_id"])
+    except sqlite3.Error:
+        log.exception("Human reviews could not be read")
+        raise HTTPException(503, "Human reviews could not be read. Try again in a moment.")
+    try:
+        res = STORE.result(a["analysis_id"]) or {}
+    except (OSError, ValueError):               # result file damaged: show what the alert row holds
+        res = {}
+    frame_time, objects = None, []
+    if a["kind"] == "image":
+        objects = [{"label": o["label"], "score": o["score"]} for o in res.get("concern_objects", [])]
+    else:
+        events = (res.get("decision") or {}).get("events", [])
+        frame_time = next((e.get("frame_time_s") for e in events if e.get("id") == a["event_id"]), None)
+        if a["detector_confidence"] is not None:    # only events that used an object detection
+            said = " ".join([a["title"], *a["evidence"]])
+            objects = [{"label": o["label"], "score": o["max_score"]} for o in res.get("objects_of_concern", [])
+                       if o["label"] in said and o["start_s"] <= a["end_s"] + 1 and a["start_s"] <= o["end_s"] + 1]
+    return {"alert": a, "frame_time_s": frame_time, "objects": objects,
+            "evidence_available": _evidence_file(a), "history": history}
+
+
+@app.post("/api/alerts/{alert_id}/human-review")
+def submit_human_review(alert_id: int, body: HumanReview):
+    a = _alert(alert_id)
+    try:
+        saved = REVIEWS.add(a, body.decision, body.observation, body.submission_id, body.previous_id,
+                            _evidence_file(a))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except reviews.ReviewConflict as exc:
+        raise HTTPException(409, str(exc))
+    except sqlite3.Error:
+        log.exception("Human review of alert %s was not saved", alert_id)
+        raise HTTPException(503, "The review database could not be used. Try again in a moment.")
+    try:                                        # keep the existing alert status in step; the review is already safe
+        STORE.review(alert_id, reviews.ALERT_STATUS[saved["status"]], a["note"] or "")
+    except sqlite3.Error:
+        log.exception("Alert %s: the review was saved but the alert status was not updated", alert_id)
+    return saved
 
 
 @app.get("/api/models")
