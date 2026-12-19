@@ -1,0 +1,22 @@
+# =====================================================================
+# Google Colab overlay for the research pipeline (Objectives 1-3).
+#
+# Inherits everything from configs/config.yaml and changes ONLY the paths below, so the
+# models, features, thresholds and evaluation are identical to the local run.
+#
+# Use on Colab only:   python main.py --config configs/colab.yaml <command>
+# (The paths start with /content, which exists only on the Colab runtime. Do not use this
+# file on the laptop: it would create folders under the project.)
+# =====================================================================
+base: config.yaml
+
+project:
+  output_dir: /content/had_outputs        # results are written here, then copied to Google Drive by the notebook
+  cache_dir: /content/had_outputs/cache   # per-video feature cache; regenerated each session
+  device: auto                            # GPU when the Colab runtime has one, otherwise CPU
+
+datasets:
+  ucsd_ped2:
+    root: /content/data/ucsd_ped2         # staged from Google Drive by the notebook
+  avenue:
+    root: /content/data/avenue            # staged from Google Drive by the notebook
