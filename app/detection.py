@@ -102,12 +102,21 @@ class SimpleTracker:
         # a detection can continue a track if the centre moved at most
         # max_speed body-heights per second (+ slack heights for box jitter)
         self.max_gap_s, self.max_speed, self.slack = float(max_gap_s), float(max_speed), float(slack)
-        self.tracks: list[Track] = []
+        self.tracks: list[Track] = []          # every track ever created (used by the people counts)
+        self._by_id: dict[int, Track] = {}     # O(1) lookup instead of scanning self.tracks
+        self._active: list[Track] = []         # tracks that can still be continued, in creation order
+        self._last_t: float | None = None
         self._next = 1
 
     def update(self, t: float, people: list[Detection]) -> list[int]:
-        """Assign a track id to each person detection at time t."""
-        active = [tr for tr in self.tracks if t - tr.last[0] <= self.max_gap_s]
+        """Assign a track id to each person detection at time t. Times must not decrease."""
+        if self._last_t is not None and t < self._last_t:
+            raise ValueError(f"tracker times must not decrease ({t} after {self._last_t})")
+        self._last_t = t
+        # Time only moves forward, so a track that is too old now can never be matched again.
+        # Dropping it keeps each update proportional to the people in view, not to all tracks so far.
+        self._active = [tr for tr in self._active if t - tr.last[0] <= self.max_gap_s]
+        active = self._active
         pairs = []
         for i, d in enumerate(people):
             cx, cy = d.center
@@ -128,9 +137,10 @@ class SimpleTracker:
                 tr = Track(self._next)
                 self._next += 1
                 self.tracks.append(tr)
+                self._by_id[tr.track_id] = tr
+                self._active.append(tr)
                 ids[i] = tr.track_id
-            tr = next(tr for tr in self.tracks if tr.track_id == ids[i])
-            tr.points.append((t, *d.center, d.height, d.score))
+            self._by_id[ids[i]].points.append((t, *d.center, d.height, d.score))
         return [int(i) for i in ids]
 
     def confirmed(self, min_points: int = 2) -> list[Track]:
