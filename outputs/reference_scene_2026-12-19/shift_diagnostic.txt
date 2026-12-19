@@ -1,0 +1,7 @@
+ucsd_ped2 (16 reference clips, seed 0, 3 calibration clips): threshold 1.564
+  flagged share - calibration normal 0.010 | test normal 0.362 | test anomalous 0.695
+  median score  - calibration 1.150 | test normal 1.442 | test anomalous 2.005
+
+avenue (16 reference clips, seed 0, 3 calibration clips): threshold 1.537
+  flagged share - calibration normal 0.010 | test normal 0.146 | test anomalous 0.571
+  median score  - calibration 0.740 | test normal 1.028 | test anomalous 1.637

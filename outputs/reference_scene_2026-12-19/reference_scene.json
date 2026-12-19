@@ -1,0 +1,990 @@
+{
+  "feature_set": "appearance_motion",
+  "sizes": [
+    2,
+    4,
+    8,
+    16
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "cal_fraction": 0.2,
+  "z_threshold": 3.5,
+  "rows": [
+    {
+      "n": 2,
+      "seed": 0,
+      "fit": [
+        "Train015"
+      ],
+      "cal": [
+        "Train011"
+      ],
+      "threshold": 3.831021324107349,
+      "reference": {
+        "frame_auc": 0.7985017835112375,
+        "frame_f1": 0.9038961038961039,
+        "frame_fpr": 0.6933701657458563,
+        "event_f1": 0.7857142857142857,
+        "event_tp": 11,
+        "event_fp": 5,
+        "event_fn": 1,
+        "false_alarms": 3
+      },
+      "within_video": {
+        "frame_auc": 0.7706712975379498,
+        "frame_f1": 0.15710306406685234,
+        "frame_fpr": 0.016574585635359115,
+        "event_f1": 0.10526315789473685,
+        "event_tp": 1,
+        "event_fp": 6,
+        "event_fn": 11,
+        "false_alarms": 1
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 2,
+      "seed": 1,
+      "fit": [
+        "Train003"
+      ],
+      "cal": [
+        "Train011"
+      ],
+      "threshold": 4.137336010489969,
+      "reference": {
+        "frame_auc": 0.6383361047041786,
+        "frame_f1": 0.5076990761108666,
+        "frame_fpr": 0.13259668508287292,
+        "event_f1": 0.3636363636363636,
+        "event_tp": 4,
+        "event_fp": 6,
+        "event_fn": 8,
+        "false_alarms": 2
+      },
+      "within_video": {
+        "frame_auc": 0.572790390495092,
+        "frame_f1": 0.06300114547537228,
+        "frame_fpr": 0.11878453038674033,
+        "event_f1": 0.0,
+        "event_tp": 0,
+        "event_fp": 4,
+        "event_fn": 12,
+        "false_alarms": 1
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 2,
+      "seed": 2,
+      "fit": [
+        "Train013"
+      ],
+      "cal": [
+        "Train012"
+      ],
+      "threshold": 2.496796441600957,
+      "reference": {
+        "frame_auc": 0.8464587915035133,
+        "frame_f1": 0.8999404407385349,
+        "frame_fpr": 0.5497237569060773,
+        "event_f1": 0.9600000000000001,
+        "event_tp": 12,
+        "event_fp": 1,
+        "event_fn": 0,
+        "false_alarms": 0
+      },
+      "within_video": {
+        "frame_auc": 0.7905832618140858,
+        "frame_f1": 0.10327022375215145,
+        "frame_fpr": 0.013812154696132596,
+        "event_f1": 0.13333333333333333,
+        "event_tp": 1,
+        "event_fp": 2,
+        "event_fn": 11,
+        "false_alarms": 1
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 4,
+      "seed": 0,
+      "fit": [
+        "Train002",
+        "Train011",
+        "Train015"
+      ],
+      "cal": [
+        "Train006"
+      ],
+      "threshold": 1.6451324022401526,
+      "reference": {
+        "frame_auc": 0.7583074076060721,
+        "frame_f1": 0.7301702281781963,
+        "frame_fpr": 0.2900552486187845,
+        "event_f1": 0.5185185185185186,
+        "event_tp": 7,
+        "event_fp": 8,
+        "event_fn": 5,
+        "false_alarms": 3
+      },
+      "within_video": {
+        "frame_auc": 0.647325738883227,
+        "frame_f1": 0.10756302521008405,
+        "frame_fpr": 0.1132596685082873,
+        "event_f1": 0.13333333333333333,
+        "event_tp": 1,
+        "event_fp": 2,
+        "event_fn": 11,
+        "false_alarms": 1
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 4,
+      "seed": 1,
+      "fit": [
+        "Train001",
+        "Train003",
+        "Train011"
+      ],
+      "cal": [
+        "Train015"
+      ],
+      "threshold": 1.5031533583877632,
+      "reference": {
+        "frame_auc": 0.7640267124389851,
+        "frame_f1": 0.8044153156260779,
+        "frame_fpr": 0.23480662983425415,
+        "event_f1": 0.5,
+        "event_tp": 8,
+        "event_fp": 12,
+        "event_fn": 4,
+        "false_alarms": 3
+      },
+      "within_video": {
+        "frame_auc": 0.6562801721825887,
+        "frame_f1": 0.10448608745031233,
+        "frame_fpr": 0.058011049723756904,
+        "event_f1": 0.125,
+        "event_tp": 1,
+        "event_fp": 3,
+        "event_fn": 11,
+        "false_alarms": 2
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 4,
+      "seed": 2,
+      "fit": [
+        "Train008",
+        "Train013",
+        "Train014"
+      ],
+      "cal": [
+        "Train012"
+      ],
+      "threshold": 2.197632715149613,
+      "reference": {
+        "frame_auc": 0.8466733492463661,
+        "frame_f1": 0.9104784267684181,
+        "frame_fpr": 0.574585635359116,
+        "event_f1": 0.9600000000000001,
+        "event_tp": 12,
+        "event_fp": 1,
+        "event_fn": 0,
+        "false_alarms": 0
+      },
+      "within_video": {
+        "frame_auc": 0.7675987636110068,
+        "frame_f1": 0.11396011396011396,
+        "frame_fpr": 0.019337016574585635,
+        "event_f1": 0.13333333333333333,
+        "event_tp": 1,
+        "event_fp": 2,
+        "event_fn": 11,
+        "false_alarms": 1
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 8,
+      "seed": 0,
+      "fit": [
+        "Train002",
+        "Train003",
+        "Train004",
+        "Train006",
+        "Train011",
+        "Train012"
+      ],
+      "cal": [
+        "Train010",
+        "Train015"
+      ],
+      "threshold": 1.566489236611777,
+      "reference": {
+        "frame_auc": 0.7519595156358955,
+        "frame_f1": 0.7143386439422008,
+        "frame_fpr": 0.24033149171270718,
+        "event_f1": 0.6086956521739131,
+        "event_tp": 7,
+        "event_fp": 4,
+        "event_fn": 5,
+        "false_alarms": 1
+      },
+      "within_video": {
+        "frame_auc": 0.6336057769672263,
+        "frame_f1": 0.10190369540873462,
+        "frame_fpr": 0.1298342541436464,
+        "event_f1": 0.13333333333333333,
+        "event_tp": 1,
+        "event_fp": 2,
+        "event_fn": 11,
+        "false_alarms": 1
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 8,
+      "seed": 1,
+      "fit": [
+        "Train001",
+        "Train003",
+        "Train006",
+        "Train007",
+        "Train009",
+        "Train011"
+      ],
+      "cal": [
+        "Train004",
+        "Train015"
+      ],
+      "threshold": 1.363440197188289,
+      "reference": {
+        "frame_auc": 0.8034667837794347,
+        "frame_f1": 0.8705882352941177,
+        "frame_fpr": 0.35359116022099446,
+        "event_f1": 0.6451612903225806,
+        "event_tp": 10,
+        "event_fp": 9,
+        "event_fn": 2,
+        "false_alarms": 3
+      },
+      "within_video": {
+        "frame_auc": 0.6702649788124229,
+        "frame_f1": 0.09703196347031963,
+        "frame_fpr": 0.052486187845303865,
+        "event_f1": 0.13333333333333333,
+        "event_tp": 1,
+        "event_fp": 2,
+        "event_fn": 11,
+        "false_alarms": 2
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 8,
+      "seed": 2,
+      "fit": [
+        "Train004",
+        "Train007",
+        "Train008",
+        "Train009",
+        "Train012",
+        "Train013"
+      ],
+      "cal": [
+        "Train001",
+        "Train014"
+      ],
+      "threshold": 4.769437699977197,
+      "reference": {
+        "frame_auc": 0.7886522421284129,
+        "frame_f1": 0.477747502270663,
+        "frame_fpr": 0.07734806629834254,
+        "event_f1": 0.2727272727272727,
+        "event_tp": 3,
+        "event_fp": 7,
+        "event_fn": 9,
+        "false_alarms": 1
+      },
+      "within_video": {
+        "frame_auc": 0.7524707665075364,
+        "frame_f1": 0.1350590883511536,
+        "frame_fpr": 0.024861878453038673,
+        "event_f1": 0.11764705882352941,
+        "event_tp": 1,
+        "event_fp": 4,
+        "event_fn": 11,
+        "false_alarms": 1
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 16,
+      "seed": 0,
+      "fit": [
+        "Train001",
+        "Train002",
+        "Train004",
+        "Train005",
+        "Train006",
+        "Train007",
+        "Train008",
+        "Train010",
+        "Train011",
+        "Train012",
+        "Train013",
+        "Train014",
+        "Train015"
+      ],
+      "cal": [
+        "Train003",
+        "Train009",
+        "Train016"
+      ],
+      "threshold": 1.5639269799291637,
+      "reference": {
+        "frame_auc": 0.7915253044037978,
+        "frame_f1": 0.7835897435897435,
+        "frame_fpr": 0.36187845303867405,
+        "event_f1": 0.5517241379310345,
+        "event_tp": 8,
+        "event_fp": 9,
+        "event_fn": 4,
+        "false_alarms": 1
+      },
+      "within_video": {
+        "frame_auc": 0.6732369387974039,
+        "frame_f1": 0.10291595197255574,
+        "frame_fpr": 0.03038674033149171,
+        "event_f1": 0.13333333333333333,
+        "event_tp": 1,
+        "event_fp": 2,
+        "event_fn": 11,
+        "false_alarms": 1
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 16,
+      "seed": 1,
+      "fit": [
+        "Train002",
+        "Train004",
+        "Train005",
+        "Train006",
+        "Train007",
+        "Train008",
+        "Train009",
+        "Train010",
+        "Train011",
+        "Train012",
+        "Train013",
+        "Train014",
+        "Train015"
+      ],
+      "cal": [
+        "Train001",
+        "Train003",
+        "Train016"
+      ],
+      "threshold": 4.31939761770207,
+      "reference": {
+        "frame_auc": 0.7665494421498686,
+        "frame_f1": 0.3939688715953307,
+        "frame_fpr": 0.008287292817679558,
+        "event_f1": 0.3157894736842105,
+        "event_tp": 3,
+        "event_fp": 4,
+        "event_fn": 9,
+        "false_alarms": 0
+      },
+      "within_video": {
+        "frame_auc": 0.63160435552218,
+        "frame_f1": 0.09572072072072073,
+        "frame_fpr": 0.11878453038674033,
+        "event_f1": 0.14285714285714285,
+        "event_tp": 1,
+        "event_fp": 1,
+        "event_fn": 11,
+        "false_alarms": 1
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 16,
+      "seed": 2,
+      "fit": [
+        "Train001",
+        "Train002",
+        "Train005",
+        "Train007",
+        "Train008",
+        "Train009",
+        "Train010",
+        "Train011",
+        "Train012",
+        "Train013",
+        "Train014",
+        "Train015",
+        "Train016"
+      ],
+      "cal": [
+        "Train003",
+        "Train004",
+        "Train006"
+      ],
+      "threshold": 1.5871116377328236,
+      "reference": {
+        "frame_auc": 0.7887377299790806,
+        "frame_f1": 0.778852798894264,
+        "frame_fpr": 0.3287292817679558,
+        "event_f1": 0.5714285714285715,
+        "event_tp": 8,
+        "event_fp": 8,
+        "event_fn": 4,
+        "false_alarms": 1
+      },
+      "within_video": {
+        "frame_auc": 0.6697654615673442,
+        "frame_f1": 0.10400000000000001,
+        "frame_fpr": 0.03038674033149171,
+        "event_f1": 0.13333333333333333,
+        "event_tp": 1,
+        "event_fp": 2,
+        "event_fn": 11,
+        "false_alarms": 1
+      },
+      "flag_all_event_f1": 0.9166666666666666,
+      "flag_all_frame_f1": 0.9010388190267906,
+      "anomalous_share": 0.8199004975124378,
+      "dataset": "ucsd_ped2"
+    },
+    {
+      "n": 2,
+      "seed": 0,
+      "fit": [
+        "15"
+      ],
+      "cal": [
+        "11"
+      ],
+      "threshold": 5.560673137156044,
+      "reference": {
+        "frame_auc": 0.6925364766457411,
+        "frame_f1": 0.4446557626473945,
+        "frame_fpr": 0.032466414054426455,
+        "event_f1": 0.2153846153846154,
+        "event_tp": 14,
+        "event_fp": 42,
+        "event_fn": 60,
+        "false_alarms": 19
+      },
+      "within_video": {
+        "frame_auc": 0.7347530414063336,
+        "frame_f1": 0.4707233065442021,
+        "frame_fpr": 0.08181191870478816,
+        "event_f1": 0.18918918918918917,
+        "event_tp": 14,
+        "event_fp": 60,
+        "event_fn": 60,
+        "false_alarms": 35
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 2,
+      "seed": 1,
+      "fit": [
+        "03"
+      ],
+      "cal": [
+        "11"
+      ],
+      "threshold": 2.3778705161264058,
+      "reference": {
+        "frame_auc": 0.7389894483411927,
+        "frame_f1": 0.5205479452054794,
+        "frame_fpr": 0.5080950740613159,
+        "event_f1": 0.18666666666666668,
+        "event_tp": 14,
+        "event_fp": 62,
+        "event_fn": 60,
+        "false_alarms": 36
+      },
+      "within_video": {
+        "frame_auc": 0.7376604686590567,
+        "frame_f1": 0.4497041420118343,
+        "frame_fpr": 0.04133654839820875,
+        "event_f1": 0.21311475409836064,
+        "event_tp": 13,
+        "event_fp": 35,
+        "event_fn": 61,
+        "false_alarms": 14
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 2,
+      "seed": 2,
+      "fit": [
+        "13"
+      ],
+      "cal": [
+        "12"
+      ],
+      "threshold": 5.105325867996985,
+      "reference": {
+        "frame_auc": 0.7792541408931901,
+        "frame_f1": 0.5051818022132444,
+        "frame_fpr": 0.046761970375473645,
+        "event_f1": 0.2931034482758621,
+        "event_tp": 17,
+        "event_fp": 25,
+        "event_fn": 57,
+        "false_alarms": 8
+      },
+      "within_video": {
+        "frame_auc": 0.7835775936308456,
+        "frame_f1": 0.47738438082331014,
+        "frame_fpr": 0.06734412676541508,
+        "event_f1": 0.20967741935483875,
+        "event_tp": 13,
+        "event_fp": 37,
+        "event_fn": 61,
+        "false_alarms": 18
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 4,
+      "seed": 0,
+      "fit": [
+        "02",
+        "11",
+        "15"
+      ],
+      "cal": [
+        "06"
+      ],
+      "threshold": 1.5406862515983677,
+      "reference": {
+        "frame_auc": 0.8078320528258519,
+        "frame_f1": 0.5723109977172015,
+        "frame_fpr": 0.13813296589734758,
+        "event_f1": 0.2857142857142857,
+        "event_tp": 20,
+        "event_fp": 46,
+        "event_fn": 54,
+        "false_alarms": 25
+      },
+      "within_video": {
+        "frame_auc": 0.7806479641304477,
+        "frame_f1": 0.4747973211138527,
+        "frame_fpr": 0.05296245263520496,
+        "event_f1": 0.30000000000000004,
+        "event_tp": 18,
+        "event_fp": 28,
+        "event_fn": 56,
+        "false_alarms": 14
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 4,
+      "seed": 1,
+      "fit": [
+        "01",
+        "03",
+        "11"
+      ],
+      "cal": [
+        "15"
+      ],
+      "threshold": 8.543648848604239,
+      "reference": {
+        "frame_auc": 0.8270384122548613,
+        "frame_f1": 0.3903697334479793,
+        "frame_fpr": 0.002755769893213917,
+        "event_f1": 0.1935483870967742,
+        "event_tp": 9,
+        "event_fp": 10,
+        "event_fn": 65,
+        "false_alarms": 1
+      },
+      "within_video": {
+        "frame_auc": 0.7976127201386497,
+        "frame_f1": 0.49533333333333335,
+        "frame_fpr": 0.06906648294867379,
+        "event_f1": 0.265625,
+        "event_tp": 17,
+        "event_fp": 37,
+        "event_fn": 57,
+        "false_alarms": 16
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 4,
+      "seed": 2,
+      "fit": [
+        "08",
+        "13",
+        "14"
+      ],
+      "cal": [
+        "12"
+      ],
+      "threshold": 2.1993835631814886,
+      "reference": {
+        "frame_auc": 0.7958584293744877,
+        "frame_f1": 0.5916763678696159,
+        "frame_fpr": 0.09705477092662762,
+        "event_f1": 0.3188405797101449,
+        "event_tp": 22,
+        "event_fp": 42,
+        "event_fn": 52,
+        "false_alarms": 18
+      },
+      "within_video": {
+        "frame_auc": 0.7983924899888047,
+        "frame_f1": 0.5247225025227044,
+        "frame_fpr": 0.05804340337581812,
+        "event_f1": 0.2992125984251968,
+        "event_tp": 19,
+        "event_fp": 34,
+        "event_fn": 55,
+        "false_alarms": 13
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 8,
+      "seed": 0,
+      "fit": [
+        "02",
+        "03",
+        "04",
+        "06",
+        "11",
+        "12"
+      ],
+      "cal": [
+        "10",
+        "15"
+      ],
+      "threshold": 2.6100734228093683,
+      "reference": {
+        "frame_auc": 0.8161652500534525,
+        "frame_f1": 0.4980901451489687,
+        "frame_fpr": 0.018945918015845678,
+        "event_f1": 0.31775700934579443,
+        "event_tp": 17,
+        "event_fp": 16,
+        "event_fn": 57,
+        "false_alarms": 4
+      },
+      "within_video": {
+        "frame_auc": 0.7785458729524749,
+        "frame_f1": 0.48305241711428043,
+        "frame_fpr": 0.032983120909404064,
+        "event_f1": 0.35714285714285715,
+        "event_tp": 20,
+        "event_fp": 18,
+        "event_fn": 54,
+        "false_alarms": 7
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 8,
+      "seed": 1,
+      "fit": [
+        "01",
+        "03",
+        "06",
+        "07",
+        "09",
+        "11"
+      ],
+      "cal": [
+        "04",
+        "15"
+      ],
+      "threshold": 2.9544662177702627,
+      "reference": {
+        "frame_auc": 0.8068260845275991,
+        "frame_f1": 0.35469900389779124,
+        "frame_fpr": 0.0074922493971753355,
+        "event_f1": 0.21621621621621623,
+        "event_tp": 12,
+        "event_fp": 25,
+        "event_fn": 62,
+        "false_alarms": 6
+      },
+      "within_video": {
+        "frame_auc": 0.7890807466748133,
+        "frame_f1": 0.40386511536186154,
+        "frame_fpr": 0.02884946606958319,
+        "event_f1": 0.2833333333333333,
+        "event_tp": 17,
+        "event_fp": 29,
+        "event_fn": 57,
+        "false_alarms": 10
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 8,
+      "seed": 2,
+      "fit": [
+        "04",
+        "07",
+        "08",
+        "09",
+        "12",
+        "13"
+      ],
+      "cal": [
+        "01",
+        "14"
+      ],
+      "threshold": 1.4925170989191179,
+      "reference": {
+        "frame_auc": 0.7845681804346276,
+        "frame_f1": 0.4903787725339274,
+        "frame_fpr": 0.32216672407853947,
+        "event_f1": 0.23357664233576642,
+        "event_tp": 16,
+        "event_fp": 47,
+        "event_fn": 58,
+        "false_alarms": 17
+      },
+      "within_video": {
+        "frame_auc": 0.7723904563835569,
+        "frame_f1": 0.39490445859872614,
+        "frame_fpr": 0.027557698932139166,
+        "event_f1": 0.24137931034482757,
+        "event_tp": 14,
+        "event_fp": 28,
+        "event_fn": 60,
+        "false_alarms": 10
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 16,
+      "seed": 0,
+      "fit": [
+        "01",
+        "02",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15"
+      ],
+      "cal": [
+        "03",
+        "09",
+        "16"
+      ],
+      "threshold": 1.5367624984961332,
+      "reference": {
+        "frame_auc": 0.8018075645586611,
+        "frame_f1": 0.5633390934467633,
+        "frame_fpr": 0.14571133310368584,
+        "event_f1": 0.27848101265822783,
+        "event_tp": 22,
+        "event_fp": 62,
+        "event_fn": 52,
+        "false_alarms": 32
+      },
+      "within_video": {
+        "frame_auc": 0.7891362174942391,
+        "frame_f1": 0.41796336419145164,
+        "frame_fpr": 0.026179813985532208,
+        "event_f1": 0.2608695652173913,
+        "event_tp": 15,
+        "event_fp": 26,
+        "event_fn": 59,
+        "false_alarms": 9
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 16,
+      "seed": 1,
+      "fit": [
+        "02",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15"
+      ],
+      "cal": [
+        "01",
+        "03",
+        "16"
+      ],
+      "threshold": 1.5664453279331672,
+      "reference": {
+        "frame_auc": 0.7976828880572415,
+        "frame_f1": 0.551135617697256,
+        "frame_fpr": 0.1555287633482604,
+        "event_f1": 0.28205128205128205,
+        "event_tp": 22,
+        "event_fp": 60,
+        "event_fn": 52,
+        "false_alarms": 31
+      },
+      "within_video": {
+        "frame_auc": 0.7852260931208204,
+        "frame_f1": 0.4134387351778656,
+        "frame_fpr": 0.026007578367206338,
+        "event_f1": 0.2631578947368421,
+        "event_tp": 15,
+        "event_fp": 25,
+        "event_fn": 59,
+        "false_alarms": 8
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    },
+    {
+      "n": 16,
+      "seed": 2,
+      "fit": [
+        "01",
+        "02",
+        "05",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16"
+      ],
+      "cal": [
+        "03",
+        "04",
+        "06"
+      ],
+      "threshold": 1.4159095427087132,
+      "reference": {
+        "frame_auc": 0.79950384356403,
+        "frame_f1": 0.511799263168376,
+        "frame_fpr": 0.32388908026179813,
+        "event_f1": 0.2733812949640288,
+        "event_tp": 19,
+        "event_fp": 46,
+        "event_fn": 55,
+        "false_alarms": 20
+      },
+      "within_video": {
+        "frame_auc": 0.7980313264666754,
+        "frame_f1": 0.41484973482616383,
+        "frame_fpr": 0.02781605235962797,
+        "event_f1": 0.27586206896551724,
+        "event_tp": 16,
+        "event_fp": 26,
+        "event_fn": 58,
+        "false_alarms": 10
+      },
+      "flag_all_event_f1": 0.10526315789473684,
+      "flag_all_frame_f1": 0.3899978987182181,
+      "anomalous_share": 0.24223440354998696,
+      "dataset": "avenue"
+    }
+  ]
+}
