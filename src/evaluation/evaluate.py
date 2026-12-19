@@ -15,7 +15,8 @@ import numpy as np
 from src.data.annotations import labels_to_intervals
 from src.evaluation.event_detection import detect_events
 from src.evaluation.event_metrics import evaluate_events
-from src.evaluation.frame_metrics import frame_auc, frame_metrics_at_threshold
+from src.evaluation.frame_metrics import (frame_auc, frame_auc_per_video_normalised,
+                                          frame_metrics_at_threshold, trivial_baselines)
 from src.models.anomaly_scorer import VideoScores, process
 
 
@@ -57,4 +58,20 @@ def evaluate_scores(results: list[VideoScores], cfg: dict, threshold: float,
         "frame_fpr": fm["fpr"], "false_positive_frames": fm["fp"],
         **em,   # includes false_alarms = predicted events with no GT overlap
     }
+    # Added alongside the figures above (existing keys are unchanged).
+    metrics["frame_accuracy"] = fm["accuracy"]
+    metrics["frame_auc_per_video_normalised"] = frame_auc_per_video_normalised(scores, labels)
+    # Constant predictors on the same frames and videos, so model numbers can be read against them.
+    base = trivial_baselines(labels)
+    if base:
+        flag_all_events = [(r.video_id, [(0, len(processed[r.video_id]) - 1)], gt_events[r.video_id])
+                           for r in labelled]
+        fa_em, _ = evaluate_events(flag_all_events, tiou_thr)
+        metrics["baselines"] = {
+            "anomalous_share": base["anomalous_share"],
+            "flag_all": {**base["flag_all"], "event_f1": fa_em["event_f1"],
+                         "event_precision": fa_em["event_precision"], "event_recall": fa_em["event_recall"],
+                         "tiou_threshold": tiou_thr},
+            "flag_none": base["flag_none"],
+        }
     return EvalResult(metrics, rows, processed, pred_events, gt_events)

@@ -25,6 +25,10 @@ from src.data import annotations as ann
 from src.data.preprocessing import IMAGE_EXTS, VIDEO_EXTS, list_image_files, natural_key
 from src.utils import DatasetUnavailable, resolve_path
 
+# Largest difference, in frames, between a video's ground truth and its decoded frames that is still
+# treated as a codec artefact (padded or trimmed). Anything larger raises in VideoRecord.labels.
+LABEL_FRAME_TOLERANCE = 2
+
 
 @dataclass
 class VideoRecord:
@@ -45,10 +49,20 @@ class VideoRecord:
         return self.annotation_type in ("frame", "interval")
 
     def labels(self, n_frames: int) -> np.ndarray | None:
-        """0/1 label per decoded frame, or None if only video-level labels exist."""
+        """0/1 label per decoded frame, or None if only video-level labels exist.
+
+        A small difference (up to LABEL_FRAME_TOLERANCE frames, typical of some codecs) is padded or
+        trimmed. A larger difference means the labels and the video do not belong together, so it is
+        an error rather than a silent truncation."""
         if self.annotation_type == "frame":
-            return ann.fit_length(self.frame_labels, n_frames)
+            lab = np.asarray(self.frame_labels).ravel()
+            if abs(len(lab) - n_frames) > LABEL_FRAME_TOLERANCE:
+                raise ValueError(f"{self.key}: {len(lab)} ground-truth labels but {n_frames} decoded frames")
+            return ann.fit_length(lab, n_frames)
         if self.annotation_type == "interval":
+            last = max((int(e) for _, e in (self.gt_intervals or [])), default=-1)
+            if last >= n_frames + LABEL_FRAME_TOLERANCE:
+                raise ValueError(f"{self.key}: ground truth ends at frame {last} but the video has {n_frames} frames")
             return ann.intervals_to_labels(self.gt_intervals or [], n_frames)
         if self.split == "train":           # training data is normal by protocol
             return np.zeros(n_frames, dtype=np.int8)
