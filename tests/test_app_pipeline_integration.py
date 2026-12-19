@@ -19,6 +19,11 @@ from fastapi import HTTPException, UploadFile
 from app import pipeline
 from src.utils import PROJECT_ROOT, load_config
 
+# Video analysis needs the UCSD Ped2 research checkpoint (git-ignored; trained by the teammate, see TEAMMATE_SETUP.md).
+needs_ped2_checkpoint = pytest.mark.skipif(
+    not (PROJECT_ROOT / "outputs" / "checkpoints" / "ucsd_ped2_appearance_motion.pkl").is_file(),
+    reason="Ped2 research checkpoint not trained on this machine (see TEAMMATE_SETUP.md, section 6)")
+
 
 def _upload(name: str, data: bytes) -> UploadFile:
     return UploadFile(file=io.BytesIO(data), filename=name)
@@ -128,6 +133,7 @@ def test_empty_video_upload_is_rejected(server):
     assert exc.value.status_code == 400
 
 
+@needs_ped2_checkpoint
 def test_truncated_video_reports_where_decoding_stopped(tmp_path):
     data = _clip_bytes(tmp_path, n=60)
     cut = tmp_path / "truncated.avi"
@@ -147,6 +153,7 @@ def test_truncated_video_reports_where_decoding_stopped(tmp_path):
 
 
 # ---------------------------------------------------------------- full workflow
+@needs_ped2_checkpoint
 def test_video_upload_is_analysed_end_to_end_through_the_queue(server, tmp_path, monkeypatch):
     light_cfg = server._video_cfg
 

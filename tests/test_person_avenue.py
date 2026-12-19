@@ -676,6 +676,8 @@ def fake_backbones(monkeypatch):
     monkeypatch.setattr(feats_mod, "PersonDetector", lambda *a, **k: _FakeDetector())
 
 
+@pytest.mark.skipif(not (PROJECT_ROOT / CFG["person_avenue"]["reference_checkpoints"]["appearance_motion"]).is_file(),
+                    reason="Ped2 checkpoint is not on this machine (see TEAMMATE_SETUP.md, section 6)")
 def test_stages_run_in_order_and_labels_wait_for_the_freeze(tmp_path, fake_backbones, monkeypatch):
     from experiments.person_avenue import run_avenue
     root = tmp_path / "avenue"
